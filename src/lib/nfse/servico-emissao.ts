@@ -80,8 +80,9 @@ export async function emitirNota(deps: DepsEmissao, notaId: string): Promise<Res
       montarDadosDps(nota.dados, { ambiente: nota.ambiente, numero: 1, emitidaEm: deps.agora() });
       const numero =
         nota.n_dps ?? (await deps.proximoNumero(nota.dados.prestador.clienteId ?? "escritorio", nota.ambiente, serie));
-      const dps = montarDps(montarDadosDps(nota.dados, { ambiente: nota.ambiente, numero, emitidaEm: deps.agora() }));
-      const xsd = await validarXsd(dps.xml, "DPS", nota.ambiente);
+      const emitidaEm = deps.agora();
+      const dps = montarDps(montarDadosDps(nota.dados, { ambiente: nota.ambiente, numero, emitidaEm }));
+      const xsd = await validarXsd(dps.xml, "DPS", nota.ambiente, emitidaEm);
       if (!xsd.valido) {
         const r: ResultadoEmissao = { tipo: "rejeitada", erros: xsd.erros.map((e) => ({ codigo: "XSD", descricao: e })) };
         await deps.repo.gravarPreparo(notaId, { serie, n_dps: numero, id_dps: dps.id, dps_xml: dps.xml });
@@ -133,7 +134,7 @@ export async function cancelarNota(
   } catch (e) {
     return { ok: false, erro: e instanceof Error ? e.message : String(e) };
   }
-  const xsd = await validarXsd(pedido.xml, "pedRegEvento", nota.ambiente);
+  const xsd = await validarXsd(pedido.xml, "pedRegEvento", nota.ambiente, deps.agora());
   if (!xsd.valido) return { ok: false, erro: `Pedido de cancelamento inválido: ${xsd.erros.join("; ")}` };
 
   const r = await deps.clienteSefin(nota.ambiente, cert).registrarEvento(nota.chave_acesso, assinarXml(pedido.xml, "infPedReg", cert));

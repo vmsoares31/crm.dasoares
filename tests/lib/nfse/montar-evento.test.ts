@@ -51,6 +51,6 @@ describe("montarPedidoCancelamento", () => {
 describe("cancelamento em produção", () => {
   it("valida no XSD de produção", async () => {
     const { xml } = montarPedidoCancelamento({ ...base(), ambiente: "producao" });
-    expect(await validarXsd(xml, "pedRegEvento", "producao")).toEqual({ valido: true });
+    expect(await validarXsd(xml, "pedRegEvento", "producao", new Date("2026-12-01T12:00:00-03:00"))).toEqual({ valido: true });
   });
 });

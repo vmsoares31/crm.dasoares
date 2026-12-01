@@ -2,12 +2,19 @@
 import type { Ambiente } from "./tipos";
 
 /**
- * Leiaute da DPS aceito em cada ambiente. Em 12/2026 a homologação já usa o leiaute da reforma ("rtc": com
- * finNFSe/indDest e cNBS antes de xDescServ); a produção ainda usa o 1.01 anterior ("v101"). Quando a Receita
- * levar o leiaute novo para a produção, trocar aqui e atualizar src/lib/nfse/xsd/producao.
+ * Leiaute da DPS aceito em cada ambiente. "rtc" = leiaute da reforma (XSD 20261124: finNFSe, indDest, cNBS antes de
+ * xDescServ); "v101" = leiaute 1.01 de 09/02/2026 (sem esses campos). A homologação já usa "rtc"; a produção usa
+ * "v101" até 06/12/2026 e "rtc" a partir de 07/12/2026 (cronograma da Receita).
  */
 export type Leiaute = "rtc" | "v101";
-export const LEIAUTE_POR_AMBIENTE: Record<Ambiente, Leiaute> = { homologacao: "rtc", producao: "v101" };
+export const PRODUCAO_LEIAUTE_RTC_DESDE = "2026-12-07";
+
+/** Leiaute vigente no ambiente na data de emissão (dia no horário de Brasília). */
+export function leiautePara(ambiente: Ambiente, data: Date): Leiaute {
+  if (ambiente === "homologacao") return "rtc";
+  const dia = new Date(data.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  return dia >= PRODUCAO_LEIAUTE_RTC_DESDE ? "rtc" : "v101";
+}
 
 export const URLS: Record<Ambiente, { sefin: string; danfse: string }> = {
   homologacao: {

@@ -1,5 +1,5 @@
 // Montagem do XML da DPS (leiaute 1.01). Módulo puro: não assina nem envia.
-import { LEIAUTE_POR_AMBIENTE } from "./protocolo";
+import { leiautePara } from "./protocolo";
 import { codigoAmbiente, type DadosDps, type EnderecoNacional } from "./tipos";
 import { DECLARACAO_XML, dataHoraBrasilia, decimal2, el } from "./xml";
 
@@ -88,7 +88,7 @@ export function montarDps(d: DadosDps): { id: string; xml: string } {
     el("email", t.email) +
     "</toma>";
 
-  const rtc = LEIAUTE_POR_AMBIENTE[d.ambiente] === "rtc";
+  const rtc = leiautePara(d.ambiente, d.emitidaEm) === "rtc";
   const serv =
     "<serv>" +
     `<locPrest>${el("cLocPrestacao", s.codigoMunicipioPrestacao)}</locPrest>` +

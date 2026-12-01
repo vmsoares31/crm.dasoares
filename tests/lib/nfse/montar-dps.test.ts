@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { montarDps, montarIdDps } from "@/lib/nfse/montar-dps";
+import { leiautePara } from "@/lib/nfse/protocolo";
 import { validarXsd } from "@/lib/nfse/validar-xsd";
 
 import { dadosEscritorio, dadosProcuracao } from "./fixtures-dps";
@@ -114,7 +115,8 @@ describe("validarXsd", () => {
 });
 
 describe("leiaute de PRODUÇÃO (sem os campos da reforma)", () => {
-  const prod = () => ({ ...dadosEscritorio(), ambiente: "producao" as const });
+  const DIA_ANTIGO = new Date("2026-12-01T15:00:00-03:00");
+  const prod = () => ({ ...dadosEscritorio(), ambiente: "producao" as const, emitidaEm: DIA_ANTIGO });
 
   it("não envia finNFSe nem indDest e põe xDescServ antes de cNBS", () => {
     const d = prod();
@@ -129,11 +131,11 @@ describe("leiaute de PRODUÇÃO (sem os campos da reforma)", () => {
   it("valida no XSD de produção (inclusive série '1')", async () => {
     const d = prod();
     d.servico = { ...d.servico, cTribMun: "001", cNBS: "113022100" };
-    expect(await validarXsd(montarDps(d).xml, "DPS", "producao")).toEqual({ valido: true });
+    expect(await validarXsd(montarDps(d).xml, "DPS", "producao", DIA_ANTIGO)).toEqual({ valido: true });
   });
 
   it("o XML de homologação NÃO valida no XSD de produção (as versões são mesmo diferentes)", async () => {
-    const r = await validarXsd(montarDps(dadosEscritorio()).xml.replace("<tpAmb>2</tpAmb>", "<tpAmb>1</tpAmb>"), "DPS", "producao");
+    const r = await validarXsd(montarDps(dadosEscritorio()).xml.replace("<tpAmb>2</tpAmb>", "<tpAmb>1</tpAmb>"), "DPS", "producao", DIA_ANTIGO);
     expect(r.valido).toBe(false);
   });
 
@@ -141,5 +143,21 @@ describe("leiaute de PRODUÇÃO (sem os campos da reforma)", () => {
     const { xml } = montarDps(dadosEscritorio());
     expect(xml).toContain("<finNFSe>0</finNFSe>");
     expect(xml).toContain("<indDest>0</indDest>");
+  });
+});
+
+describe("virada do leiaute em produção (07/12/2026)", () => {
+  it("produção usa o leiaute antigo até 06/12 e o novo a partir de 07/12 (horário de Brasília)", () => {
+    expect(leiautePara("producao", new Date("2026-12-06T23:59:00-03:00"))).toBe("v101");
+    expect(leiautePara("producao", new Date("2026-12-07T00:00:00-03:00"))).toBe("rtc");
+    expect(leiautePara("homologacao", new Date("2026-12-01T12:00:00-03:00"))).toBe("rtc");
+  });
+
+  it("nota de produção emitida em 07/12 já sai com finNFSe/indDest e valida no XSD novo", async () => {
+    const d = { ...dadosEscritorio(), ambiente: "producao" as const, emitidaEm: new Date("2026-12-07T10:00:00-03:00") };
+    const { xml } = montarDps(d);
+    expect(xml).toContain("<finNFSe>0</finNFSe>");
+    expect(await validarXsd(xml.replace("<tpAmb>1</tpAmb>", "<tpAmb>2</tpAmb>"), "DPS", "homologacao")).toEqual({ valido: true });
+    expect(await validarXsd(xml, "DPS", "producao", d.emitidaEm)).toEqual({ valido: true });
   });
 });

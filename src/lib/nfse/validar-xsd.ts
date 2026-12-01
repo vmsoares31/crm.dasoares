@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { validateXML } from "xmllint-wasm";
 
-import { LEIAUTE_POR_AMBIENTE, type Leiaute } from "./protocolo";
+import { leiautePara, type Leiaute } from "./protocolo";
 import type { Ambiente } from "./tipos";
 
 const PRINCIPAL = { DPS: "DPS_v1.01.xsd", pedRegEvento: "pedRegEvento_v1.01.xsd" } as const;
@@ -38,8 +38,10 @@ export async function validarXsd(
   xml: string,
   esquema: keyof typeof PRINCIPAL,
   ambiente: Ambiente = "homologacao",
+  /** Data de emissão: define o leiaute vigente em produção. */
+  data: Date = new Date(),
 ): Promise<{ valido: true } | { valido: false; erros: string[] }> {
-  const leiaute = LEIAUTE_POR_AMBIENTE[ambiente];
+  const leiaute = leiautePara(ambiente, data);
   const todos = arquivos(leiaute);
   const principal = todos.find((f) => f.fileName === PRINCIPAL[esquema]);
   if (!principal) throw new Error(`XSD ${PRINCIPAL[esquema]} não encontrado em ${pastaXsd(leiaute)}.`);
