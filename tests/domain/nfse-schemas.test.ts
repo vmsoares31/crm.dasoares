@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { confirmacaoAmbienteValida, parametrosFiscaisSchema } from "@/domain/nfse-schemas";
+import { confirmacaoAmbienteValida, parametrosFiscaisSchema, perfilAtividadeSchema, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
 
 describe("parametrosFiscaisSchema", () => {
   const base = { codigo_municipio_ibge: "3550308", inscricao_municipal: "", serie_dps: "1", reg_ap_trib_sn: "1" };
@@ -32,5 +32,49 @@ describe("confirmacaoAmbienteValida", () => {
     expect(confirmacaoAmbienteValida("producao", "PRODUÇÃO")).toBe(true);
     expect(confirmacaoAmbienteValida("producao", " PRODUÇÃO ")).toBe(true);
     expect(confirmacaoAmbienteValida("homologacao", "")).toBe(true);
+  });
+});
+
+describe("perfilAtividadeSchema", () => {
+  const ok = { nome: "Contabilidade", c_trib_nac: "171901", c_trib_mun: "001", c_nbs: "113022100", descricao_padrao: "Serviços contábeis", trib_issqn: "1", tp_ret_issqn: "1" };
+
+  it("códigos com tamanho certo; NBS com pontuação é normalizada", () => {
+    expect(perfilAtividadeSchema.safeParse(ok).success).toBe(true);
+    expect(perfilAtividadeSchema.safeParse({ ...ok, c_trib_nac: "17190" }).success).toBe(false);
+    expect(perfilAtividadeSchema.safeParse({ ...ok, c_trib_mun: "171901001" }).success).toBe(false);
+    expect(perfilAtividadeSchema.safeParse({ ...ok, c_nbs: "1.1302.21.00" }).data?.c_nbs).toBe("113022100");
+    expect(perfilAtividadeSchema.parse({ ...ok, c_trib_mun: "", c_nbs: "" })).toMatchObject({ c_trib_mun: null, c_nbs: null });
+  });
+
+  it("perfil padrão é sempre favorito", () => {
+    const r = perfilAtividadeSchema.parse({ ...ok, padrao: "on" });
+    expect(r.padrao).toBe(true);
+    expect(r.favorito).toBe(true);
+    expect(perfilAtividadeSchema.parse(ok)).toMatchObject({ padrao: false, favorito: false, trib_issqn: 1, tp_ret_issqn: 1, aliquota_iss: null });
+  });
+
+  it("alíquota de ISS opcional, com vírgula", () => {
+    expect(perfilAtividadeSchema.parse({ ...ok, aliquota_iss: "2,5" }).aliquota_iss).toBe(2.5);
+    expect(perfilAtividadeSchema.safeParse({ ...ok, aliquota_iss: "12" }).success).toBe(false);
+  });
+});
+
+describe("tomadorSchema", () => {
+  it("CNPJ inválido é recusado; com pontuação é normalizado", () => {
+    expect(tomadorSchema.safeParse({ documento: "11.111.111/1111-11", nome: "X" }).success).toBe(false);
+    expect(tomadorSchema.parse({ documento: "42.199.453/0001-39", nome: "X" }).documento).toBe("42199453000139");
+    expect(tomadorSchema.parse({ documento: "529.982.247-25", nome: "Fulano" }).documento).toBe("52998224725");
+  });
+  it("nome obrigatório", () => {
+    expect(tomadorSchema.safeParse({ documento: "42199453000139", nome: " " }).success).toBe(false);
+  });
+});
+
+describe("valorNotaSchema", () => {
+  it("'1.234,56' → 123456; '0' e '' recusados", () => {
+    expect(valorNotaSchema.parse("1.234,56")).toBe(123456);
+    expect(valorNotaSchema.parse("200,58")).toBe(20058);
+    expect(valorNotaSchema.safeParse("0").success).toBe(false);
+    expect(valorNotaSchema.safeParse("").success).toBe(false);
   });
 });

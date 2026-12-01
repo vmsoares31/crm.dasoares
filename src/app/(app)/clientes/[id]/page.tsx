@@ -9,6 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { listarCarteiras } from "@/db/carteiras";
 import { listarOpcoesIndicacao, obterCliente } from "@/db/clientes";
 import { extratoCredito, listarIndicacoes } from "@/db/indicacoes";
+import { listarPerfis, listarTomadores } from "@/db/perfis-atividade";
+import { PerfisAtividade } from "@/components/nfse/perfis-atividade";
+import { bloqueioEmissao, type Regime } from "@/domain/nfse-fiscal";
 import { pendenciasCadastro, ROTULOS_PENDENCIA } from "@/domain/completude";
 import { formatarDocumento } from "@/domain/documentos";
 import { formatarBRL } from "@/domain/dinheiro";
@@ -20,6 +23,7 @@ import { FormularioIndicacao } from "../../indicacoes/formulario-indicacao";
 import { FormularioCliente } from "../formulario-cliente";
 import { ConfirmarCadastro } from "./confirmar-cadastro";
 import { CriarContrato } from "./criar-contrato";
+import { FiscalCliente, TomadoresCliente } from "./nota-fiscal";
 import { Socios } from "./socios";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,8 +37,10 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
   const usuario = await usuarioAtual();
   const podeEditar = !!usuario && pode(usuario.permissoes, "clientes.editar");
   const podeEditarContrato = !!usuario && pode(usuario.permissoes, "contratos.editar");
-  const [opcoes, carteiras, indicacoes, extrato] = await Promise.all([
+  const podeNfse = !!usuario && pode(usuario.permissoes, "nfse.emitir");
+  const [opcoes, carteiras, indicacoes, extrato, perfis, tomadores] = await Promise.all([
     listarOpcoesIndicacao(id), listarCarteiras(), listarIndicacoes({ clienteId: id }), extratoCredito(id),
+    listarPerfis(id), listarTomadores(id),
   ]);
   const pendencias = pendenciasCadastro(c);
   const k = c.contrato;
@@ -167,6 +173,35 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
               <TabelaExtrato extrato={extrato} />
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle><h2>Nota fiscal (NFS-e)</h2></CardTitle>
+          <CardDescription>
+            {c.nfse_habilitado ? "Habilitado: o escritório emite notas deste cliente por procuração." : "Não habilitado para emissão de notas pelo escritório."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <FiscalCliente
+            clienteId={c.id}
+            habilitado={c.nfse_habilitado}
+            podeEditar={podeNfse}
+            bloqueio={c.nfse_habilitado ? bloqueioEmissao({ regime: c.regime as Regime | null, codigoMunicipio: c.codigo_municipio_ibge }) : null}
+            valores={{
+              regime: c.regime, codigo_municipio_ibge: c.codigo_municipio_ibge, inscricao_municipal: c.inscricao_municipal,
+              serie_dps: c.serie_dps, simples_anexo: c.simples_anexo, simples_faixa: c.simples_faixa, reg_ap_trib_sn: c.reg_ap_trib_sn,
+            }}
+          />
+          <div className="space-y-2">
+            <h3 className="font-heading text-sm font-bold text-heading">Perfis de atividade</h3>
+            <PerfisAtividade clienteId={c.id} perfis={perfis} podeEditar={podeNfse} />
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-heading text-sm font-bold text-heading">Tomadores</h3>
+            <TomadoresCliente clienteId={c.id} tomadores={tomadores} podeEditar={podeNfse} />
+          </div>
         </CardContent>
       </Card>
     </div>

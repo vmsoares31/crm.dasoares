@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { parseBRL } from "./dinheiro";
+import { cnpjValido, cpfValido, somenteDigitos } from "./documentos";
 import type { AnexoSimples, FaixaSimples } from "./nfse-fiscal";
 
 const texto = z.string().trim();
@@ -42,3 +44,57 @@ export type ParametrosFiscais = z.infer<typeof parametrosFiscaisSchema>;
 export function confirmacaoAmbienteValida(destino: "homologacao" | "producao", texto: string): boolean {
   return destino === "homologacao" || texto.trim() === "PRODUÇÃO";
 }
+
+const opcional = (re: RegExp, msg: string) =>
+  texto
+    .optional()
+    .transform((v) => (v ? somenteDigitos(v) : ""))
+    .refine((v) => v === "" || re.test(v), msg)
+    .transform((v) => (v === "" ? null : v));
+
+const marcado = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());
+
+/** Perfil de atividade (códigos fiscais padrão do serviço). */
+export const perfilAtividadeSchema = z
+  .object({
+    nome: texto.min(1, "Informe o nome do perfil."),
+    c_trib_nac: texto.transform(somenteDigitos).refine((v) => /^[0-9]{6}$/.test(v), "Código de tributação nacional deve ter 6 dígitos."),
+    c_trib_mun: opcional(/^[0-9]{3}$/, "Código complementar municipal deve ter 3 dígitos."),
+    c_nbs: opcional(/^[0-9]{9}$/, "Item NBS deve ter 9 dígitos."),
+    descricao_padrao: texto.min(1, "Informe a descrição padrão do serviço."),
+    trib_issqn: texto.default("1").transform(Number).pipe(z.number().int().min(1).max(4)),
+    tp_ret_issqn: texto.default("1").transform(Number).pipe(z.number().int().min(1).max(3)),
+    aliquota_iss: texto
+      .optional()
+      .transform((v) => (v ? Number(v.replace(",", ".")) : null))
+      .refine((v) => v === null || (Number.isFinite(v) && v >= 0 && v < 10), "Alíquota de ISS deve estar entre 0 e 9,99%."),
+    favorito: marcado.optional().default(false),
+    padrao: marcado.optional().default(false),
+  })
+  .transform((v) => ({ ...v, favorito: v.favorito || v.padrao }));
+export type PerfilAtividadeEntrada = z.infer<typeof perfilAtividadeSchema>;
+
+const textoOpcional = texto.optional().transform((v) => (v ? v : null));
+
+/** Tomador da agenda de um cliente prestador. */
+export const tomadorSchema = z.object({
+  documento: texto
+    .transform(somenteDigitos)
+    .refine((d) => (d.length === 11 && cpfValido(d)) || (d.length === 14 && cnpjValido(d)), "CPF ou CNPJ do tomador inválido."),
+  nome: texto.min(1, "Informe o nome do tomador."),
+  inscricao_municipal: textoOpcional,
+  email: textoOpcional.refine((v) => v === null || z.email().safeParse(v).success, "E-mail inválido."),
+  cep: opcional(/^[0-9]{8}$/, "CEP deve ter 8 dígitos."),
+  codigo_municipio_ibge: opcional(/^[0-9]{7}$/, "Código IBGE do município deve ter 7 dígitos."),
+  logradouro: textoOpcional,
+  numero: textoOpcional,
+  complemento: textoOpcional,
+  bairro: textoOpcional,
+});
+export type TomadorEntrada = z.infer<typeof tomadorSchema>;
+
+/** Valor da nota digitado em reais → centavos (> 0). */
+export const valorNotaSchema = texto
+  .min(1, "Informe o valor da nota.")
+  .transform(parseBRL)
+  .pipe(z.number().int().positive("O valor da nota deve ser maior que zero."));
