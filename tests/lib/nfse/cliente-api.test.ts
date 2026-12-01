@@ -154,6 +154,14 @@ describe("eventos e DANFSe", () => {
     expect(decodificarXml((f.reqs[0].corpo as { pedidoRegistroEventoXmlGZipB64: string }).pedidoRegistroEventoXmlGZipB64)).toBe(PED);
   });
 
+  it("registrarEvento rejeitado com erro em lista (formato real da SEFIN) traz código e descrição", async () => {
+    const f = falso([{ status: 400, corpo: { tipoAmbiente: 2, erro: [{ codigo: "E0813", descricao: "Autor inválido" }] } }]);
+    expect(await criarClienteSefin("homologacao", f.t).registrarEvento(CHAVE, PED)).toEqual({
+      tipo: "rejeitado",
+      erros: [{ codigo: "E0813", descricao: "Autor inválido" }],
+    });
+  });
+
   it("registrarEvento com tpAmb de outro ambiente → erro local, nenhum POST", async () => {
     const f = falso([]);
     await expect(

@@ -63,7 +63,8 @@ const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 function errosDe(corpo: unknown): ErroApi[] {
   const o = obj(corpo);
   const unico = o.erro ?? o.Erro;
-  const lista = (o.erros ?? o.Erros ?? (unico ? [unico] : undefined)) as unknown;
+  // A SEFIN usa "erros" (lista) na emissão e "erro" (objeto ou lista) nas consultas e eventos.
+  const lista = (o.erros ?? o.Erros ?? (unico ? (Array.isArray(unico) ? unico : [unico]) : undefined)) as unknown;
   if (!Array.isArray(lista)) return [{ codigo: "", descricao: typeof corpo === "string" ? corpo : JSON.stringify(corpo) }];
   return lista.map((e) => {
     const x = obj(e);
