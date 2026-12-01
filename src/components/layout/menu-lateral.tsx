@@ -13,6 +13,7 @@ import {
   House,
   LogOut,
   Menu,
+  Receipt,
   UserCog,
   Users,
   X,
@@ -42,6 +43,7 @@ const GRUPOS: Grupo[] = [
     itens: [
       { href: "/financeiro", rotulo: "Painel do mês", icone: ChartColumn },
       { href: "/financeiro/inadimplencia", rotulo: "Inadimplência", icone: CircleAlert },
+      { href: "/notas-fiscais", rotulo: "Notas fiscais", icone: Receipt },
     ],
   },
   {
