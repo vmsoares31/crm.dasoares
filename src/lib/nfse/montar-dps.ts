@@ -38,6 +38,15 @@ function endereco(e: EnderecoNacional | undefined): string {
   );
 }
 
+/** ME/EPP informa o % aproximado de tributos do Simples; os demais, indTotTrib = 0. */
+function totTrib(opSimpNac: 1 | 2 | 3, percentualSN: number | undefined): string {
+  if (opSimpNac !== 3) return el("indTotTrib", 0);
+  if (percentualSN === undefined || !(percentualSN >= 0 && percentualSN < 100)) {
+    throw new Error("Informe o percentual aproximado de tributos do Simples Nacional (entre 0 e 99,99).");
+  }
+  return el("pTotTribSN", percentualSN.toFixed(2));
+}
+
 export function montarDps(d: DadosDps): { id: string; xml: string } {
   const id = montarIdDps(d);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.competencia)) throw new Error("Competência deve estar no formato AAAA-MM.");
@@ -89,7 +98,7 @@ export function montarDps(d: DadosDps): { id: string; xml: string } {
     el("tpRetISSQN", v.tpRetIssqn) +
     (v.aliquotaIss !== undefined ? el("pAliq", v.aliquotaIss.toFixed(2)) : "") +
     "</tribMun>" +
-    `<totTrib>${el("indTotTrib", 0)}</totTrib>` +
+    `<totTrib>${totTrib(p.opSimpNac, v.percentualTributosSN)}</totTrib>` +
     "</trib>" +
     "</valores>";
 

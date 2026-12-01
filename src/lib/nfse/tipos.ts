@@ -62,6 +62,8 @@ export type DadosDps = {
     tpRetIssqn: 1 | 2 | 3;
     /** Percentual, ex.: 2 = 2,00%. */
     aliquotaIss?: number;
+    /** % aproximado do total de tributos do Simples (alíquota efetiva). Obrigatório para ME/EPP (E0712). */
+    percentualTributosSN?: number;
   };
   ibscbs?: { cst: string; cClassTrib: string; cIndOp: string; indFinal: 0 | 1 };
 };

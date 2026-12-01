@@ -33,6 +33,25 @@ describe("montarDps", () => {
     expect(montarDps(dadosEscritorio()).xml.startsWith('<?xml version="1.0" encoding="UTF-8"?><DPS ')).toBe(true);
   });
 
+  it("ME/EPP (opSimpNac 3) informa pTotTribSN, nunca indTotTrib (E0712)", async () => {
+    const { xml } = montarDps(dadosEscritorio());
+    expect(xml).toContain("<totTrib><pTotTribSN>6.00</pTotTribSN></totTrib>");
+    expect(xml).not.toContain("indTotTrib");
+    expect(await validarXsd(xml, "DPS")).toEqual({ valido: true });
+  });
+
+  it("ME/EPP sem percentual de tributos do Simples → erro local", () => {
+    const d = dadosEscritorio();
+    delete d.valores.percentualTributosSN;
+    expect(() => montarDps(d)).toThrow(/tributos do Simples/);
+  });
+
+  it("não optante informa indTotTrib 0", () => {
+    const d = dadosEscritorio();
+    d.prestador.opSimpNac = 1;
+    expect(montarDps(d).xml).toContain("<totTrib><indTotTrib>0</indTotTrib></totTrib>");
+  });
+
   it("valor em centavos sai com ponto e 2 casas", () => {
     expect(montarDps(dadosEscritorio()).xml).toContain("<vServ>200.58</vServ>");
   });

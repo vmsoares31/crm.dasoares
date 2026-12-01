@@ -3,7 +3,7 @@
  * Uso:
  *   npx tsx scripts/nfse-prova-viabilidade.ts --somente-swagger
  *   npx tsx scripts/nfse-prova-viabilidade.ts --prestador <escritorio|CNPJ> --tomador <CNPJ/CPF>
- *       --valor <centavos> --ctribnac <6 dígitos> [--ctribmun <3 dígitos>] [--cnbs <9 dígitos>] [--tomador-nome <nome>]
+ *       --valor <centavos> --ctribnac <6 dígitos> [--ctribmun <3 dígitos>] [--ptribsn <% tributos Simples, padrão 6>] [--cnbs <9 dígitos>] [--tomador-nome <nome>]
  *       [--descricao <texto>] [--competencia AAAA-MM] [--simples 1|2|3] [--reg-ap 1|2|3]
  *       [--im <inscrição municipal do prestador>] [--numero <nDPS>] [--serie <série>] [--cancelar]
  *
@@ -125,7 +125,12 @@ async function main() {
       cNBS: typeof a.get("cnbs") === "string" ? (a.get("cnbs") as string) : undefined,
       descricao: texto(a, "descricao", "Nota de teste em homologação - CRM"),
     },
-    valores: { servicoCentavos: Number(texto(a, "valor")), tribIssqn: 1 as const, tpRetIssqn: 1 as const },
+    valores: {
+      servicoCentavos: Number(texto(a, "valor")),
+      tribIssqn: 1 as const,
+      tpRetIssqn: 1 as const,
+      percentualTributosSN: Number(texto(a, "ptribsn", "6")),
+    },
   };
 
   const pasta = path.join(raiz, `${carimbo()}-${prestadorArg === "escritorio" ? "escritorio" : cnpjPrestador}`);

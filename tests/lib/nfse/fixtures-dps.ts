@@ -33,7 +33,7 @@ export function dadosEscritorio(): DadosDps {
       cTribNac: "170201",
       descricao: "Serviços contábeis - competência 11/2026",
     },
-    valores: { servicoCentavos: 20058, tribIssqn: 1, tpRetIssqn: 1 },
+    valores: { servicoCentavos: 20058, tribIssqn: 1, tpRetIssqn: 1, percentualTributosSN: 6 },
   };
 }
 
