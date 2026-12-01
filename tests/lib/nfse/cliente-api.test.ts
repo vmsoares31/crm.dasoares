@@ -6,6 +6,7 @@ import { URLS } from "@/lib/nfse/protocolo";
 const XML_HOMOLOG = '<DPS xmlns="http://www.sped.fazenda.gov.br/nfse"><infDPS Id="DPS1"><tpAmb>2</tpAmb></infDPS></DPS>';
 const XML_PROD = XML_HOMOLOG.replace("<tpAmb>2</tpAmb>", "<tpAmb>1</tpAmb>");
 const CHAVE = "3".repeat(50);
+const PED = "<pedRegEvento><infPedReg><tpAmb>2</tpAmb></infPedReg></pedRegEvento>";
 
 type Req = Parameters<Transporte>[0];
 
@@ -99,6 +100,35 @@ describe("emitirComSeguranca", () => {
     expect(f.posts()).toHaveLength(1);
   });
 
+  it("timeout, DPS ainda não visível, reenvio rejeitado (duplicada) e DPS existe na reconsulta → autorizada", async () => {
+    const f = falso([
+      new Error("timeout"),
+      { status: 404, corpo: null },
+      { status: 400, corpo: { erros: [{ codigo: "E0014", descricao: "DPS já existente" }] } },
+      { status: 200, corpo: null },
+      { status: 200, corpo: { chaveAcesso: CHAVE } },
+      { status: 200, corpo: { nfseXmlGZipB64: codificarXml("<NFSe>rec</NFSe>") } },
+    ]);
+    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG);
+    expect(r).toMatchObject({ tipo: "autorizada", chaveAcesso: CHAVE });
+    expect(f.posts()).toHaveLength(2);
+  });
+
+  it("reenvio rejeitado e a reconsulta falha → indeterminada (não rejeitada)", async () => {
+    const f = falso([
+      new Error("timeout"),
+      { status: 404, corpo: null },
+      { status: 400, corpo: { erros: [{ codigo: "E0014", descricao: "DPS já existente" }] } },
+      new Error("timeout"),
+    ]);
+    expect((await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG)).tipo).toBe("indeterminada");
+  });
+
+  it("autorizada com XML de retorno corrompido mantém a chave", async () => {
+    const f = falso([{ status: 201, corpo: { chaveAcesso: CHAVE, nfseXmlGZipB64: "não-é-gzip" } }]);
+    expect(await criarClienteSefin("homologacao", f.t).emitir(XML_HOMOLOG)).toMatchObject({ tipo: "autorizada", chaveAcesso: CHAVE, nfseXml: "" });
+  });
+
   it("rejeitada não consulta nem reenvia", async () => {
     const f = falso([{ status: 400, corpo: { erros: [{ codigo: "E1", descricao: "x" }] } }]);
     expect((await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG)).tipo).toBe("rejeitada");
@@ -109,10 +139,26 @@ describe("emitirComSeguranca", () => {
 describe("eventos e DANFSe", () => {
   it("registrarEvento envia o pedido codificado para /nfse/{chave}/eventos", async () => {
     const f = falso([{ status: 201, corpo: { eventoXmlGZipB64: codificarXml("<evento/>") } }]);
-    const r = await criarClienteSefin("homologacao", f.t).registrarEvento(CHAVE, "<pedRegEvento/>");
+    const r = await criarClienteSefin("homologacao", f.t).registrarEvento(CHAVE, PED);
     expect(r).toEqual({ tipo: "registrado", eventoXml: "<evento/>" });
     expect(f.reqs[0].url).toBe(`${URLS.homologacao.sefin}/nfse/${CHAVE}/eventos`);
-    expect(decodificarXml((f.reqs[0].corpo as { pedidoRegistroEventoXmlGZipB64: string }).pedidoRegistroEventoXmlGZipB64)).toBe("<pedRegEvento/>");
+    expect(decodificarXml((f.reqs[0].corpo as { pedidoRegistroEventoXmlGZipB64: string }).pedidoRegistroEventoXmlGZipB64)).toBe(PED);
+  });
+
+  it("registrarEvento com tpAmb de outro ambiente → erro local, nenhum POST", async () => {
+    const f = falso([]);
+    await expect(
+      criarClienteSefin("homologacao", f.t).registrarEvento(CHAVE, "<pedRegEvento><infPedReg><tpAmb>1</tpAmb></infPedReg></pedRegEvento>"),
+    ).rejects.toThrow(/ambiente/i);
+    expect(f.reqs).toHaveLength(0);
+  });
+
+  it("registrarEvento com 5xx ou erro de rede → indeterminado", async () => {
+    const xml = "<pedRegEvento><infPedReg><tpAmb>2</tpAmb></infPedReg></pedRegEvento>";
+    const f1 = falso([{ status: 502, corpo: "Bad Gateway" }]);
+    expect((await criarClienteSefin("homologacao", f1.t).registrarEvento(CHAVE, xml)).tipo).toBe("indeterminado");
+    const f2 = falso([new Error("timeout")]);
+    expect((await criarClienteSefin("homologacao", f2.t).registrarEvento(CHAVE, xml)).tipo).toBe("indeterminado");
   });
 
   it("baixarDanfse usa a URL do ADN do ambiente e devolve os bytes", async () => {

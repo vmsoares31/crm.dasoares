@@ -1,9 +1,13 @@
 // Leitura do certificado digital A1 (PFX/PKCS#12). Módulo puro: usado pelo servidor e pelos scripts.
+import tls from "node:tls";
+
 import forge from "node-forge";
 
 export type CertificadoA1 = {
   chavePrivadaPem: string;
   certificadoPem: string;
+  /** Certificado do titular seguido dos intermediários, em PEM. */
+  cadeiaPem: string;
   /** CNPJ do CN no padrão ICP-Brasil "NOME:CNPJ"; null se ausente. */
   cnpj: string | null;
   titular: string;
@@ -26,6 +30,14 @@ export class CertificadoInvalidoError extends Error {
 
 function dataBR(d: Date): string {
   return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+}
+
+/**
+ * Opções de TLS mútuo a partir do que o node-forge decodificou. Não usa o PFX direto porque o
+ * OpenSSL 3 do Node recusa PFX com criptografia legada (RC2-40), comum em A1 antigos.
+ */
+export function opcoesTls(cert: CertificadoA1): { key: string; cert: string } {
+  return { key: cert.chavePrivadaPem, cert: cert.cadeiaPem };
 }
 
 /** Abre o PFX e valida senha, formato e validade. Não compara o CNPJ com nenhum prestador (procuração). */
@@ -68,10 +80,21 @@ export function carregarCertificado(pfx: Buffer, senha: string, agora: Date = ne
 
   const cn = String(cert.subject.getField("CN")?.value ?? "");
   const m = /^(.*):(\d{14})$/.exec(cn);
+  const certificadoPem = forge.pki.certificateToPem(cert);
+  const chavePrivadaPem = forge.pki.privateKeyToPem(chave);
+  const cadeiaPem = [certificadoPem, ...certs.filter((c) => c !== cert).map((c) => forge.pki.certificateToPem(c))].join("");
+
+  // Garante que o Node consegue usar a chave/cadeia numa conexão TLS (erro claro antes de qualquer chamada).
+  try {
+    tls.createSecureContext({ key: chavePrivadaPem, cert: cadeiaPem });
+  } catch {
+    throw new CertificadoInvalidoError("formato", "O certificado não pode ser usado para conexão segura com a Receita.");
+  }
 
   return {
-    chavePrivadaPem: forge.pki.privateKeyToPem(chave),
-    certificadoPem: forge.pki.certificateToPem(cert),
+    chavePrivadaPem,
+    certificadoPem,
+    cadeiaPem,
     cnpj: m ? m[2] : null,
     titular: m ? m[1] : cn,
     validoAte,

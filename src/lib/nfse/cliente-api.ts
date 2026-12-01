@@ -3,7 +3,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 
 import { Agent, fetch } from "undici";
 
-import type { CertificadoA1 } from "./certificado";
+import { opcoesTls, type CertificadoA1 } from "./certificado";
 import { CAMPOS, TIMEOUT_CONSULTA_MS, TIMEOUT_ENVIO_MS, URLS } from "./protocolo";
 import { codigoAmbiente, type Ambiente } from "./tipos";
 
@@ -31,7 +31,7 @@ export function decodificarXml(b64: string): string {
 
 /** Transporte HTTPS com o certificado A1 do escritório (TLS mútuo). */
 export function criarTransporteMtls(cert: CertificadoA1): Transporte {
-  const agente = new Agent({ connect: { pfx: cert.pfx, passphrase: cert.senha } });
+  const agente = new Agent({ connect: opcoesTls(cert) });
   return async ({ metodo, url, corpo, timeoutMs }) => {
     const resp = await fetch(url, {
       method: metodo,
@@ -100,10 +100,16 @@ export function criarClienteSefin(ambiente: Ambiente, transporte: Transporte) {
       const o = obj(r.corpo);
       if (r.status >= 200 && r.status < 300 && typeof o.chaveAcesso === "string") {
         const b64 = o[CAMPOS.retornoNfse];
+        let nfseXml = "";
+        try {
+          if (typeof b64 === "string") nfseXml = decodificarXml(b64);
+        } catch {
+          // a chave basta; o XML pode ser obtido depois por consultarNfse
+        }
         return {
           tipo: "autorizada",
           chaveAcesso: o.chaveAcesso,
-          nfseXml: typeof b64 === "string" ? decodificarXml(b64) : "",
+          nfseXml,
           alertas: Array.isArray(o.alertas) ? o.alertas : [],
         };
       }
@@ -132,18 +138,35 @@ export function criarClienteSefin(ambiente: Ambiente, transporte: Transporte) {
     async registrarEvento(
       chave: string,
       xmlAssinado: string,
-    ): Promise<{ tipo: "registrado"; eventoXml: string } | { tipo: "rejeitado"; erros: ErroApi[] }> {
-      const r = await transporte({
-        metodo: "POST",
-        url: `${base}/nfse/${chave}/eventos`,
-        corpo: { [CAMPOS.envioEvento]: codificarXml(xmlAssinado) },
-        timeoutMs: TIMEOUT_ENVIO_MS,
-      });
+    ): Promise<
+      | { tipo: "registrado"; eventoXml: string }
+      | { tipo: "rejeitado"; erros: ErroApi[] }
+      | { tipo: "indeterminado"; motivo: string }
+    > {
+      conferirAmbiente(xmlAssinado);
+      let r: Awaited<ReturnType<Transporte>>;
+      try {
+        r = await transporte({
+          metodo: "POST",
+          url: `${base}/nfse/${chave}/eventos`,
+          corpo: { [CAMPOS.envioEvento]: codificarXml(xmlAssinado) },
+          timeoutMs: TIMEOUT_ENVIO_MS,
+        });
+      } catch (e) {
+        return { tipo: "indeterminado", motivo: mensagem(e) };
+      }
       if (r.status >= 200 && r.status < 300) {
         const b64 = obj(r.corpo)[CAMPOS.retornoEvento];
-        return { tipo: "registrado", eventoXml: typeof b64 === "string" ? decodificarXml(b64) : "" };
+        let eventoXml = "";
+        try {
+          if (typeof b64 === "string") eventoXml = decodificarXml(b64);
+        } catch {
+          // registrado; o XML do evento pode ser consultado depois
+        }
+        return { tipo: "registrado", eventoXml };
       }
-      return { tipo: "rejeitado", erros: errosDe(r.corpo) };
+      if (r.status >= 400 && r.status < 500) return { tipo: "rejeitado", erros: errosDe(r.corpo) };
+      return { tipo: "indeterminado", motivo: `HTTP ${r.status}: ${JSON.stringify(r.corpo)}` };
     },
 
     async baixarDanfse(chave: string): Promise<Buffer> {
@@ -164,19 +187,35 @@ export async function emitirComSeguranca(cliente: ClienteSefin, idDps: string, x
   const primeira = await cliente.emitir(xmlAssinado);
   if (primeira.tipo !== "indeterminada") return primeira;
 
+  const antes = await recuperarPelaDps(cliente, idDps);
+  if (antes.tipo === "erro") return { tipo: "indeterminada", motivo: `${primeira.motivo}; consulta da DPS falhou: ${antes.motivo}` };
+  if (antes.tipo === "autorizada") return antes;
+
+  const segunda = await cliente.emitir(xmlAssinado);
+  if (segunda.tipo !== "rejeitada") return segunda;
+
+  // O 1º envio pode ter sido processado depois da consulta (ex.: "DPS já existente"): reconsultar.
+  const depois = await recuperarPelaDps(cliente, idDps);
+  if (depois.tipo === "autorizada") return depois;
+  if (depois.tipo === "erro") return { tipo: "indeterminada", motivo: `reenvio rejeitado e reconsulta falhou: ${depois.motivo}` };
+  return segunda;
+}
+
+async function recuperarPelaDps(
+  cliente: ClienteSefin,
+  idDps: string,
+): Promise<Extract<ResultadoEmissao, { tipo: "autorizada" }> | { tipo: "inexistente" } | { tipo: "erro"; motivo: string }> {
   let consulta: Awaited<ReturnType<ClienteSefin["consultarDps"]>>;
   try {
     consulta = await cliente.consultarDps(idDps);
   } catch (e) {
-    return { tipo: "indeterminada", motivo: `${primeira.motivo}; consulta da DPS falhou: ${mensagem(e)}` };
+    return { tipo: "erro", motivo: mensagem(e) };
   }
-  if (consulta.existe) {
-    try {
-      const { nfseXml } = await cliente.consultarNfse(consulta.chaveAcesso);
-      return { tipo: "autorizada", chaveAcesso: consulta.chaveAcesso, nfseXml, alertas: [] };
-    } catch {
-      return { tipo: "autorizada", chaveAcesso: consulta.chaveAcesso, nfseXml: "", alertas: [] };
-    }
+  if (!consulta.existe) return { tipo: "inexistente" };
+  try {
+    const { nfseXml } = await cliente.consultarNfse(consulta.chaveAcesso);
+    return { tipo: "autorizada", chaveAcesso: consulta.chaveAcesso, nfseXml, alertas: [] };
+  } catch {
+    return { tipo: "autorizada", chaveAcesso: consulta.chaveAcesso, nfseXml: "", alertas: [] };
   }
-  return cliente.emitir(xmlAssinado);
 }
