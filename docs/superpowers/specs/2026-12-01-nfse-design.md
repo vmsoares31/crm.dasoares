@@ -195,12 +195,11 @@ Novas ações em `domain/permissoes.ts` e na tabela `permissoes`: `nfse.emitir` 
 
 ## 8. Ordem de entrega
 
-1. **Prova de viabilidade (homologação):** com o certificado do escritório, emitir 1 nota do escritório e **1 nota de um cliente via procuração**, depois consultar e cancelar. Se a procuração não funcionar para emissão, parar e reavaliar o caso 2 com o Victor.
-2. Cadastros: parâmetros do escritório, certificado, tabelas oficiais, perfis de atividade e tomadores.
-3. Notas avulsas (§6.9), com motor completo, consulta, cancelamento e downloads.
-4. Faturamento em lote (§6.8).
-5. IBS/CBS opcionais (chave e campos), testados na homologação.
-6. Virada para produção, com checklist de conferência.
+1. ~~**Prova de viabilidade (homologação)**~~: **concluída em 01/12/2026** (ver §10).
+2. **Primeira emissão real pelo CRM** (o Victor quer emitir oficialmente assim que possível). É uma fatia vertical: parâmetros fiscais do escritório e dos clientes (incluindo Anexo/faixa do Simples, §11), certificado guardado no CRM, perfis de atividade, agenda de tomadores, tela de nota avulsa (§6.9), gravação da nota com XML, chave de ambiente homologação/produção, e "marcar como cancelada no portal" para notas de clientes. As tabelas oficiais de códigos (§6.3) podem entrar depois: nesta fatia os códigos são digitados com validação de formato.
+3. Faturamento em lote (§6.8).
+4. IBS/CBS opcionais (chave e campos), testados na homologação.
+5. Tabelas oficiais de códigos com busca (§6.3) e DANFSe (endereço oficial ou PDF gerado no CRM).
 
 ## 9. Respostas da revisão
 
@@ -237,3 +236,11 @@ A nota de teste do cliente continua autorizada em homologação (sem valor fisca
 **Consequências para as próximas fases** (a decidir com o Victor):
 1. A nota do cliente vem completa no retorno da emissão (XML), então o CRM guarda tudo sem precisar consultar.
 2. O cancelamento de notas de clientes não funciona pela API com o certificado do escritório. Caminhos: verificar se a procuração no Emissor Nacional tem permissão de cancelar; cancelar pelo portal; ou usar o certificado do cliente só para cancelar.
+
+## 11. Decisões após a homologação (01/12/2026)
+
+- **Certificado:** a renovação do A1 do escritório fica para janeiro/2027 (o atual vence em 05/01/2027). O CRM avisa 30 dias antes (§6.2).
+- **Cancelamento de notas de clientes:** a API não permite cancelar por procuração (E0812/E0813), e o Victor aceita isso. Essas notas são canceladas **no portal**, e o CRM oferece "Marcar como cancelada no portal" (motivo e data, registrados em auditoria). As notas do escritório são canceladas pela API.
+- **Consulta de notas de clientes:** não é permitida por procuração (E2403). O CRM guarda o XML devolvido na emissão.
+- **Percentual de tributos do Simples (`pTotTribSN`):** é a **alíquota nominal** da faixa vigente, nunca a efetiva (FAQ oficial da NFS-e, pergunta 20.5). Escritório e clientes do Simples ME/EPP ganham `simples_anexo` (I a V) e `simples_faixa` (1 a 6). O CRM mantém a tabela de alíquotas nominais da LC 123/2006 e preenche o percentual. O valor só muda quando muda a faixa ou o Anexo. MEI e não optantes não enviam o campo (E0710/E0713).
+- **Primeira emissão oficial:** o Victor fará pela tela do CRM, em produção, assim que a fatia do passo 2 (§8) estiver pronta. O ambiente padrão continua homologação, e a troca para produção é feita pelo administrador, com confirmação.
