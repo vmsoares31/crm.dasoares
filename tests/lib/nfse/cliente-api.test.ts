@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { codificarXml, criarClienteSefin, decodificarXml, emitirComSeguranca, type Transporte } from "@/lib/nfse/cliente-api";
 import { URLS } from "@/lib/nfse/protocolo";
 
-const XML_HOMOLOG = '<DPS xmlns="http://www.sped.fazenda.gov.br/nfse"><infDPS Id="DPS1"><tpAmb>2</tpAmb></infDPS></DPS>';
+const XML_HOMOLOG = '<DPS xmlns="http://www.sped.fazenda.gov.br/nfse"><infDPS Id="DPS355030821122233300018100001000000000000042"><tpAmb>2</tpAmb></infDPS></DPS>';
 const XML_PROD = XML_HOMOLOG.replace("<tpAmb>2</tpAmb>", "<tpAmb>1</tpAmb>");
 const CHAVE = "3".repeat(50);
+const ID_DPS = "DPS355030821122233300018100001000000000000042";
 const PED = "<pedRegEvento><infPedReg><tpAmb>2</tpAmb></infPedReg></pedRegEvento>";
 
 type Req = Parameters<Transporte>[0];
@@ -23,7 +24,7 @@ function falso(respostas: (Awaited<ReturnType<Transporte>> | Error)[]) {
   return { t, reqs, posts: () => reqs.filter((r) => r.metodo === "POST") };
 }
 
-const autorizadaResp = () => ({ status: 201, corpo: { chaveAcesso: CHAVE, idDps: "DPS1", nfseXmlGZipB64: codificarXml("<NFSe>ok</NFSe>"), alertas: [] } });
+const autorizadaResp = () => ({ status: 201, corpo: { chaveAcesso: CHAVE, idDps: ID_DPS, nfseXmlGZipB64: codificarXml("<NFSe>ok</NFSe>"), alertas: [] } });
 
 describe("codificação", () => {
   it("codificar/decodificar é ida e volta com acentos", () => {
@@ -53,6 +54,14 @@ describe("criarClienteSefin.emitir", () => {
     expect(await criarClienteSefin("homologacao", f.t).emitir(XML_HOMOLOG)).toEqual({ tipo: "rejeitada", erros: [{ codigo: "E1", descricao: "x" }] });
   });
 
+  it("erro no singular (ResponseErro da SEFIN) → rejeitada com código e descrição", async () => {
+    const f = falso([{ status: 400, corpo: { tipoAmbiente: 2, erro: { codigo: "E2400", descricao: "Identificador mal formado." } } }]);
+    expect(await criarClienteSefin("homologacao", f.t).emitir(XML_HOMOLOG)).toEqual({
+      tipo: "rejeitada",
+      erros: [{ codigo: "E2400", descricao: "Identificador mal formado." }],
+    });
+  });
+
   it("timeout/erro de rede → indeterminada (nunca rejeitada)", async () => {
     const f = falso([new Error("The operation was aborted due to timeout")]);
     const r = await criarClienteSefin("homologacao", f.t).emitir(XML_HOMOLOG);
@@ -79,15 +88,15 @@ describe("emitirComSeguranca", () => {
       { status: 200, corpo: { chaveAcesso: CHAVE } },
       { status: 200, corpo: { nfseXmlGZipB64: codificarXml("<NFSe>rec</NFSe>") } },
     ]);
-    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG);
+    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), ID_DPS, XML_HOMOLOG);
     expect(r).toMatchObject({ tipo: "autorizada", chaveAcesso: CHAVE, nfseXml: "<NFSe>rec</NFSe>" });
     expect(f.posts()).toHaveLength(1);
-    expect(f.reqs[1]).toMatchObject({ metodo: "HEAD", url: `${URLS.homologacao.sefin}/dps/DPS1` });
+    expect(f.reqs[1]).toMatchObject({ metodo: "HEAD", url: `${URLS.homologacao.sefin}/dps/355030821122233300018100001000000000000042` });
   });
 
   it("indeterminada e consultarDps não acha → reenvia o mesmo XML uma vez", async () => {
     const f = falso([new Error("timeout"), { status: 404, corpo: null }, autorizadaResp()]);
-    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG);
+    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), ID_DPS, XML_HOMOLOG);
     expect(r.tipo).toBe("autorizada");
     expect(f.posts()).toHaveLength(2);
     expect(f.posts()[0].corpo).toEqual(f.posts()[1].corpo);
@@ -95,7 +104,7 @@ describe("emitirComSeguranca", () => {
 
   it("indeterminada e a consulta também falha → continua indeterminada, sem reenviar", async () => {
     const f = falso([new Error("timeout"), new Error("timeout")]);
-    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG);
+    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), ID_DPS, XML_HOMOLOG);
     expect(r.tipo).toBe("indeterminada");
     expect(f.posts()).toHaveLength(1);
   });
@@ -109,7 +118,7 @@ describe("emitirComSeguranca", () => {
       { status: 200, corpo: { chaveAcesso: CHAVE } },
       { status: 200, corpo: { nfseXmlGZipB64: codificarXml("<NFSe>rec</NFSe>") } },
     ]);
-    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG);
+    const r = await emitirComSeguranca(criarClienteSefin("homologacao", f.t), ID_DPS, XML_HOMOLOG);
     expect(r).toMatchObject({ tipo: "autorizada", chaveAcesso: CHAVE });
     expect(f.posts()).toHaveLength(2);
   });
@@ -121,7 +130,7 @@ describe("emitirComSeguranca", () => {
       { status: 400, corpo: { erros: [{ codigo: "E0014", descricao: "DPS já existente" }] } },
       new Error("timeout"),
     ]);
-    expect((await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG)).tipo).toBe("indeterminada");
+    expect((await emitirComSeguranca(criarClienteSefin("homologacao", f.t), ID_DPS, XML_HOMOLOG)).tipo).toBe("indeterminada");
   });
 
   it("autorizada com XML de retorno corrompido mantém a chave", async () => {
@@ -131,7 +140,7 @@ describe("emitirComSeguranca", () => {
 
   it("rejeitada não consulta nem reenvia", async () => {
     const f = falso([{ status: 400, corpo: { erros: [{ codigo: "E1", descricao: "x" }] } }]);
-    expect((await emitirComSeguranca(criarClienteSefin("homologacao", f.t), "DPS1", XML_HOMOLOG)).tipo).toBe("rejeitada");
+    expect((await emitirComSeguranca(criarClienteSefin("homologacao", f.t), ID_DPS, XML_HOMOLOG)).tipo).toBe("rejeitada");
     expect(f.reqs).toHaveLength(1);
   });
 });

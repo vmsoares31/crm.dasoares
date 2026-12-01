@@ -3,7 +3,7 @@
  * Uso:
  *   npx tsx scripts/nfse-prova-viabilidade.ts --somente-swagger
  *   npx tsx scripts/nfse-prova-viabilidade.ts --prestador <escritorio|CNPJ> --tomador <CNPJ/CPF>
- *       --valor <centavos> --ctribnac <6 dígitos> [--cnbs <9 dígitos>] [--tomador-nome <nome>]
+ *       --valor <centavos> --ctribnac <6 dígitos> [--ctribmun <3 dígitos>] [--cnbs <9 dígitos>] [--tomador-nome <nome>]
  *       [--descricao <texto>] [--competencia AAAA-MM] [--simples 1|2|3] [--reg-ap 1|2|3]
  *       [--im <inscrição municipal do prestador>] [--numero <nDPS>] [--serie <série>] [--cancelar]
  *
@@ -121,6 +121,7 @@ async function main() {
     servico: {
       codigoMunicipioPrestacao: MUNICIPIO_SP,
       cTribNac: texto(a, "ctribnac"),
+      cTribMun: typeof a.get("ctribmun") === "string" ? (a.get("ctribmun") as string) : undefined,
       cNBS: typeof a.get("cnbs") === "string" ? (a.get("cnbs") as string) : undefined,
       descricao: texto(a, "descricao", "Nota de teste em homologação - CRM"),
     },

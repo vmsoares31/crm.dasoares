@@ -31,7 +31,8 @@ export function decodificarXml(b64: string): string {
 
 /** Transporte HTTPS com o certificado A1 do escritório (TLS mútuo). */
 export function criarTransporteMtls(cert: CertificadoA1): Transporte {
-  const agente = new Agent({ connect: opcoesTls(cert) });
+  // A SEFIN recusa HTTP/2 (NGHTTP2_HTTP_1_1_REQUIRED): forçar HTTP/1.1.
+  const agente = new Agent({ allowH2: false, connect: opcoesTls(cert) });
   return async ({ metodo, url, corpo, timeoutMs }) => {
     const resp = await fetch(url, {
       method: metodo,
@@ -61,7 +62,8 @@ const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 
 function errosDe(corpo: unknown): ErroApi[] {
   const o = obj(corpo);
-  const lista = (o.erros ?? o.Erros) as unknown;
+  const unico = o.erro ?? o.Erro;
+  const lista = (o.erros ?? o.Erros ?? (unico ? [unico] : undefined)) as unknown;
   if (!Array.isArray(lista)) return [{ codigo: "", descricao: typeof corpo === "string" ? corpo : JSON.stringify(corpo) }];
   return lista.map((e) => {
     const x = obj(e);
@@ -118,7 +120,8 @@ export function criarClienteSefin(ambiente: Ambiente, transporte: Transporte) {
     },
 
     async consultarDps(idDps: string): Promise<{ existe: false } | { existe: true; chaveAcesso: string }> {
-      const url = `${base}/dps/${idDps}`;
+      // A consulta espera só os 42 números do Id, sem o prefixo "DPS" (E2400).
+      const url = `${base}/dps/${idDps.replace(/^DPS/, "")}`;
       const h = await transporte({ metodo: "HEAD", url, timeoutMs: TIMEOUT_CONSULTA_MS });
       if (h.status === 404) return { existe: false };
       if (h.status !== 200) throw new Error(`Consulta da DPS: HTTP ${h.status}`);
