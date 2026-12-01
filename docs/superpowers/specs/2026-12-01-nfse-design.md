@@ -209,3 +209,31 @@ Novas ações em `domain/permissoes.ts` e na tabela `permissoes`: `nfse.emitir` 
 - **Competência da nota:** mês da competência da cobrança (§6.8).
 - **Retenção de ISS:** nenhum serviço do escritório tem ISS retido; poucos clientes têm. A retenção fica como opção do **perfil de atividade** (`tp_ret_issqn`, padrão "não retido"), e pode ser ajustada na nota (§6.4).
 - *Decisão do builder:* `escritorio` e `clientes` ganham também `reg_ap_trib_sn` (regime de apuração no Simples) e `reg_esp_trib` (regime especial, padrão "nenhum"), exigidos pela DPS de prestadores do Simples, com padrões sensatos e edição no cadastro.
+
+## 10. Achados da homologação (01/12/2026)
+
+Rodadas feitas na produção restrita com o certificado A1 da D.A. Soares (válido até **05/01/2027**: renovar antes de ir para produção).
+
+**Protocolo confirmado no OpenAPI da SEFIN** (`/SefinNacional/swagger/docs/v1`):
+- Base `https://sefin.producaorestrita.nfse.gov.br/SefinNacional` (o caminho com `/API/` também responde).
+- Campos `dpsXmlGZipB64` / `nfseXmlGZipB64` / `pedidoRegistroEventoXmlGZipB64` / `eventoXmlGZipB64` como previsto.
+- Erros: `erros` (lista) na emissão; `erro` (objeto ou lista) nas consultas e eventos.
+- O servidor **recusa HTTP/2**: o cliente força HTTP/1.1.
+- O XML precisa começar com `<?xml version="1.0" encoding="UTF-8"?>` (E1229).
+- `GET/HEAD /dps/{id}` espera o Id **sem** o prefixo `DPS` (42 números, E2400).
+- Prestador ME/EPP (`opSimpNac` = 3) informa `pTotTribSN` (% aproximado de tributos do Simples), nunca `indTotTrib` (E0712). **O cadastro do prestador precisa desse percentual** (fase 2).
+- Assinatura RSA-SHA256 + C14N aceita.
+
+**Rodada 1, nota do escritório:** autorizada (chave `35503082201496613000124000000000000126129808154006`), consultada e **cancelada** com sucesso.
+
+**Rodada 2, nota de cliente via procuração** (prestador 37.781.049/0001-39, tomador 42.199.453/0001-39): **emissão autorizada** (chave `35503082237781049000139000000000000126124720264787`), o que confirma a viabilidade do caso 2. Porém, com o certificado do escritório:
+- **consulta** `GET /nfse/{chave}` → 403 E2403 "Consulta desta NFS-e não é permitida para este usuário";
+- **cancelamento** → E0813 com o CNPJ do escritório como autor (o autor tem de ser o prestador) e E0812 com o CNPJ do cliente (o autor tem de ter a mesma base do certificado).
+
+A nota de teste do cliente continua autorizada em homologação (sem valor fiscal).
+
+**DANFSe:** `GET {adn}/danfse/{chave}` responde 404 e `GET /SefinNacional/DANFSe` responde 501. Endereço do PDF ainda não identificado; alternativa: gerar o DANFSe no CRM a partir do XML autorizado.
+
+**Consequências para as próximas fases** (a decidir com o Victor):
+1. A nota do cliente vem completa no retorno da emissão (XML), então o CRM guarda tudo sem precisar consultar.
+2. O cancelamento de notas de clientes não funciona pela API com o certificado do escritório. Caminhos: verificar se a procuração no Emissor Nacional tem permissão de cancelar; cancelar pelo portal; ou usar o certificado do cliente só para cancelar.
