@@ -16,7 +16,8 @@ RUN npm run build
 
 FROM node:22.20-bookworm-slim AS runtime
 # Variáveis de ambiente do contêiner (Easypanel > Ambiente): NEXT_PUBLIC_SUPABASE_URL,
-# NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SITE_URL e TZ.
+# NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SITE_URL, TZ e NFSE_CHAVE_CRIPTO
+# (cofre do certificado da NFS-e; 32 bytes em base64).
 # NEXT_PUBLIC_* também precisam ser Build Args (são embutidas no build); NEXT_PUBLIC_SITE_URL
 # (ex.: https://crm.dasoares.com.br) também é lida em tempo de execução nos redirecionamentos
 # do login e de /auth/callback.
@@ -36,5 +37,7 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 COPY --from=build /app/templates ./templates
+# Esquemas XSD da NFS-e lidos em tempo de execução (process.cwd()/src/lib/nfse/xsd).
+COPY --from=build /app/src/lib/nfse/xsd ./src/lib/nfse/xsd
 EXPOSE 3000
 CMD ["node", "server.js"]

@@ -17,10 +17,10 @@ O `<ref>` é o código do projeto (a parte antes de `.supabase.co`).
 
 ## 2. Banco de dados de produção
 
-1. Aplique as migrações **na ordem**, de `0001` a `0011`, na pasta `supabase/migrations/`
+1. Aplique as migrações **na ordem**, de `0001` a `0012`, na pasta `supabase/migrations/`
    (`0001_schema`, `0002_rls`, `0003_seed_parametros`, `0004_guarda_ultimo_admin`, `0005_storage_modelo_admin`,
    `0006_salvar_contrato`, `0007_competencia`, `0008_baixa`, `0009_indicacoes`, `0010_baixar_indicacao`,
-   `0011_correcoes_finais`). No painel: **SQL Editor**, cole o conteúdo de cada arquivo e execute, um por vez.
+   `0011_correcoes_finais`, `0012_nfse`). No painel: **SQL Editor**, cole o conteúdo de cada arquivo e execute, um por vez.
    Ou, pela linha de comando: `supabase link --project-ref <ref>` e `supabase db push`.
 2. Se alguma migração der erro, pare e avise: não pule nenhuma.
 
@@ -53,7 +53,11 @@ Em **Authentication**:
    SUPABASE_SERVICE_ROLE_KEY=<chave service_role>
    NEXT_PUBLIC_SITE_URL=https://crm.dasoares.com.br
    TZ=America/Sao_Paulo
+   NFSE_CHAVE_CRIPTO=<32 bytes em base64>
    ```
+   `NFSE_CHAVE_CRIPTO` protege o certificado digital guardado no CRM. Gere uma vez com
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` e guarde-a num cofre de senhas:
+   se ela mudar, o certificado precisa ser enviado de novo.
 6. **Domínios e porta**: adicione o domínio `crm.dasoares.com.br`, **porta do contêiner `3000`**, e ligue o **HTTPS**
    (certificado automático). O servidor já escuta em `0.0.0.0:3000`.
 7. Clique em **Implantar (Deploy)**. O primeiro build demora alguns minutos.
@@ -105,6 +109,9 @@ Os clientes entram como "a revisar"; nada importado é confirmado automaticament
 - [ ] **CSV Cora**: abrir um mês, baixar o CSV e fazer o **teste de upload** no Cora (confirmar que o arquivo é aceito; lembre do valor mínimo de R$ 20).
 - [ ] Marcar uma cobrança como emitida, dar baixa e conferir o painel (Recebido).
 - [ ] Remover/cancelar qualquer dado de teste criado nas etapas acima.
+- [ ] **Nota fiscal**: em Escritório > Nota fiscal, preencher os parâmetros (Simples, Anexo III, faixa 3), enviar o
+      certificado A1 e cadastrar o perfil padrão; emitir uma nota em **homologação** e conferir a autorização antes de
+      passar o ambiente para **produção**.
 - [ ] Fazer um backup do banco (Supabase > Database > Backups) antes de começar a usar de verdade.
 
 ## 9. Teste de fumaça (opcional, só em desenvolvimento)
