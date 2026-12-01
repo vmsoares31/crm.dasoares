@@ -18,6 +18,15 @@ describe("parametrosFiscaisSchema", () => {
     expect(r.simples_faixa).toBeNull();
   });
 
+  it("série da DPS só na faixa de sistema próprio (1 a 49999) — E0010", () => {
+    const ok = { ...base, regime: "mei" };
+    expect(parametrosFiscaisSchema.safeParse({ ...ok, serie_dps: "1" }).success).toBe(true);
+    expect(parametrosFiscaisSchema.safeParse({ ...ok, serie_dps: "49999" }).success).toBe(true);
+    expect(parametrosFiscaisSchema.safeParse({ ...ok, serie_dps: "70000" }).error?.issues[0].message).toMatch(/1 a 49999/);
+    expect(parametrosFiscaisSchema.safeParse({ ...ok, serie_dps: "50000" }).success).toBe(false);
+    expect(parametrosFiscaisSchema.safeParse({ ...ok, serie_dps: "0" }).success).toBe(false);
+  });
+
   it("município com 7 dígitos e série com 1 a 5 dígitos", () => {
     expect(parametrosFiscaisSchema.safeParse({ ...base, regime: "mei", codigo_municipio_ibge: "355030" }).success).toBe(false);
     expect(parametrosFiscaisSchema.safeParse({ ...base, regime: "mei", serie_dps: "123456" }).success).toBe(false);

@@ -15,7 +15,10 @@ export const parametrosFiscaisSchema = z
     regime: z.enum(REGIMES, { error: "Selecione o regime tributário." }),
     codigo_municipio_ibge: texto.regex(/^[0-9]{7}$/, "Código IBGE do município deve ter 7 dígitos."),
     inscricao_municipal: texto.default(""),
-    serie_dps: texto.regex(/^[0-9]{1,5}$/, "Série deve ter de 1 a 5 dígitos."),
+    // 1–49999: faixa de sistema próprio (API). 50000–69999 é do app e 70000–79999 do portal web (rejeição E0010).
+    serie_dps: texto
+      .regex(/^[0-9]{1,5}$/, "Série deve ter de 1 a 5 dígitos.")
+      .refine((v) => Number(v) >= 1 && Number(v) <= 49999, "Série da DPS deve estar entre 1 a 49999 (faixa de sistema próprio; 70000+ é do portal)."),
     simples_anexo: z.enum(ANEXOS).optional().or(z.literal("")),
     simples_faixa: texto.optional(),
     reg_ap_trib_sn: texto.default("1").transform(Number).pipe(z.union([z.literal(1), z.literal(2), z.literal(3)], { error: "Regime de apuração inválido." })),
