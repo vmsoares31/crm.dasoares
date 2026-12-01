@@ -9,6 +9,11 @@ describe("pode", () => {
   it("permite ação que o papel possui", () => {
     expect(pode(["usuarios.gerenciar"], "usuarios.gerenciar")).toBe(true);
   });
+  it("reconhece as permissões de NFS-e", () => {
+    expect(pode(["nfse.emitir"], "nfse.emitir")).toBe(true);
+    expect(pode(["nfse.emitir"], "nfse.configurar")).toBe(false);
+    expect(pode(["nfse.cancelar"], "nfse.cancelar")).toBe(true);
+  });
   it("nega com lista vazia", () => {
     expect(pode([], "clientes.editar")).toBe(false);
   });

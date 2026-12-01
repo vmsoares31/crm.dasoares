@@ -91,6 +91,12 @@ export type Database = {
       }
       clientes: {
         Row: {
+          codigo_municipio_ibge: string | null
+          nfse_habilitado: boolean
+          serie_dps: string
+          simples_anexo: string | null
+          simples_faixa: number | null
+          reg_ap_trib_sn: number
           atualizado_em: string
           atualizado_por: string | null
           bairro: string | null
@@ -118,6 +124,12 @@ export type Database = {
           uf: string | null
         }
         Insert: {
+          codigo_municipio_ibge?: string | null
+          nfse_habilitado?: boolean
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
+          reg_ap_trib_sn?: number
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string | null
@@ -145,6 +157,12 @@ export type Database = {
           uf?: string | null
         }
         Update: {
+          codigo_municipio_ibge?: string | null
+          nfse_habilitado?: boolean
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
+          reg_ap_trib_sn?: number
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string | null
@@ -518,6 +536,18 @@ export type Database = {
       }
       escritorio: {
         Row: {
+          nfse_ambiente: string
+          regime: string | null
+          codigo_municipio_ibge: string
+          serie_dps: string
+          simples_anexo: string | null
+          simples_faixa: number | null
+          reg_ap_trib_sn: number
+          nfse_cert_path: string | null
+          nfse_cert_senha_cifrada: string | null
+          nfse_cert_titular: string | null
+          nfse_cert_cnpj: string | null
+          nfse_cert_validade: string | null
           atualizado_em: string
           atualizado_por: string | null
           bairro: string
@@ -548,6 +578,18 @@ export type Database = {
           unico: boolean
         }
         Insert: {
+          nfse_ambiente?: string
+          regime?: string | null
+          codigo_municipio_ibge?: string
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
+          reg_ap_trib_sn?: number
+          nfse_cert_path?: string | null
+          nfse_cert_senha_cifrada?: string | null
+          nfse_cert_titular?: string | null
+          nfse_cert_cnpj?: string | null
+          nfse_cert_validade?: string | null
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string
@@ -578,6 +620,18 @@ export type Database = {
           unico?: boolean
         }
         Update: {
+          nfse_ambiente?: string
+          regime?: string | null
+          codigo_municipio_ibge?: string
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
+          reg_ap_trib_sn?: number
+          nfse_cert_path?: string | null
+          nfse_cert_senha_cifrada?: string | null
+          nfse_cert_titular?: string | null
+          nfse_cert_cnpj?: string | null
+          nfse_cert_validade?: string | null
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string
@@ -790,6 +844,224 @@ export type Database = {
           },
         ]
       }
+      nfse_notas: {
+        Row: {
+          ambiente: string
+          atualizado_em: string
+          atualizado_por: string | null
+          autorizada_em: string | null
+          cancelada_em: string | null
+          cancelamento_motivo: string | null
+          cancelamento_via: string | null
+          chave_acesso: string | null
+          competencia: string
+          criado_em: string
+          criado_por: string | null
+          dados: Json
+          dps_xml: string | null
+          erros: Json | null
+          id: string
+          id_dps: string | null
+          n_dps: number | null
+          nfse_xml: string | null
+          origem: string
+          perfil_atividade_id: string | null
+          prestador_cliente_id: string | null
+          serie: string | null
+          situacao: string
+          tomador_cliente_id: string | null
+          tomador_id: string | null
+          valor_servico: number
+        }
+        Insert: {
+          ambiente: string
+          atualizado_em?: string
+          atualizado_por?: string | null
+          autorizada_em?: string | null
+          cancelada_em?: string | null
+          cancelamento_motivo?: string | null
+          cancelamento_via?: string | null
+          chave_acesso?: string | null
+          competencia: string
+          criado_em?: string
+          criado_por?: string | null
+          dados: Json
+          dps_xml?: string | null
+          erros?: Json | null
+          id?: string
+          id_dps?: string | null
+          n_dps?: number | null
+          nfse_xml?: string | null
+          origem?: string
+          perfil_atividade_id?: string | null
+          prestador_cliente_id?: string | null
+          serie?: string | null
+          situacao?: string
+          tomador_cliente_id?: string | null
+          tomador_id?: string | null
+          valor_servico: number
+        }
+        Update: {
+          ambiente?: string
+          atualizado_em?: string
+          atualizado_por?: string | null
+          autorizada_em?: string | null
+          cancelada_em?: string | null
+          cancelamento_motivo?: string | null
+          cancelamento_via?: string | null
+          chave_acesso?: string | null
+          competencia?: string
+          criado_em?: string
+          criado_por?: string | null
+          dados?: Json
+          dps_xml?: string | null
+          erros?: Json | null
+          id?: string
+          id_dps?: string | null
+          n_dps?: number | null
+          nfse_xml?: string | null
+          origem?: string
+          perfil_atividade_id?: string | null
+          prestador_cliente_id?: string | null
+          serie?: string | null
+          situacao?: string
+          tomador_cliente_id?: string | null
+          tomador_id?: string | null
+          valor_servico?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfse_notas_perfil_atividade_id_fkey"
+            columns: ["perfil_atividade_id"]
+            isOneToOne: false
+            referencedRelation: "perfis_atividade"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfse_notas_prestador_cliente_id_fkey"
+            columns: ["prestador_cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfse_notas_tomador_cliente_id_fkey"
+            columns: ["tomador_cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfse_notas_tomador_id_fkey"
+            columns: ["tomador_id"]
+            isOneToOne: false
+            referencedRelation: "nfse_tomadores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfse_numeracao: {
+        Row: {
+          ambiente: string
+          atualizado_em: string
+          atualizado_por: string | null
+          criado_em: string
+          criado_por: string | null
+          id: string
+          prestador_chave: string
+          serie: string
+          ultimo: number
+        }
+        Insert: {
+          ambiente: string
+          atualizado_em?: string
+          atualizado_por?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          prestador_chave: string
+          serie: string
+          ultimo?: number
+        }
+        Update: {
+          ambiente?: string
+          atualizado_em?: string
+          atualizado_por?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          prestador_chave?: string
+          serie?: string
+          ultimo?: number
+        }
+        Relationships: [
+        ]
+      }
+      nfse_tomadores: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          bairro: string | null
+          cep: string | null
+          cliente_id: string
+          codigo_municipio_ibge: string | null
+          complemento: string | null
+          criado_em: string
+          criado_por: string | null
+          documento: string
+          email: string | null
+          id: string
+          inscricao_municipal: string | null
+          logradouro: string | null
+          nome: string
+          numero: string | null
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          bairro?: string | null
+          cep?: string | null
+          cliente_id: string
+          codigo_municipio_ibge?: string | null
+          complemento?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          documento: string
+          email?: string | null
+          id?: string
+          inscricao_municipal?: string | null
+          logradouro?: string | null
+          nome: string
+          numero?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          bairro?: string | null
+          cep?: string | null
+          cliente_id?: string
+          codigo_municipio_ibge?: string | null
+          complemento?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          documento?: string
+          email?: string | null
+          id?: string
+          inscricao_municipal?: string | null
+          logradouro?: string | null
+          nome?: string
+          numero?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfse_tomadores_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pagamentos: {
         Row: {
           atualizado_em: string
@@ -920,6 +1192,74 @@ export type Database = {
           usuario_id?: string
         }
         Relationships: []
+      }
+      perfis_atividade: {
+        Row: {
+          aliquota_iss: number | null
+          ativo: boolean
+          atualizado_em: string
+          atualizado_por: string | null
+          c_nbs: string | null
+          c_trib_mun: string | null
+          c_trib_nac: string
+          cliente_id: string | null
+          criado_em: string
+          criado_por: string | null
+          descricao_padrao: string
+          favorito: boolean
+          id: string
+          nome: string
+          padrao: boolean
+          tp_ret_issqn: number
+          trib_issqn: number
+        }
+        Insert: {
+          aliquota_iss?: number | null
+          ativo?: boolean
+          atualizado_em?: string
+          atualizado_por?: string | null
+          c_nbs?: string | null
+          c_trib_mun?: string | null
+          c_trib_nac: string
+          cliente_id?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          descricao_padrao: string
+          favorito?: boolean
+          id?: string
+          nome: string
+          padrao?: boolean
+          tp_ret_issqn?: number
+          trib_issqn?: number
+        }
+        Update: {
+          aliquota_iss?: number | null
+          ativo?: boolean
+          atualizado_em?: string
+          atualizado_por?: string | null
+          c_nbs?: string | null
+          c_trib_mun?: string | null
+          c_trib_nac?: string
+          cliente_id?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          descricao_padrao?: string
+          favorito?: boolean
+          id?: string
+          nome?: string
+          padrao?: boolean
+          tp_ret_issqn?: number
+          trib_issqn?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perfis_atividade_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       permissoes: {
         Row: {
@@ -1129,6 +1469,10 @@ export type Database = {
       }
     }
     Functions: {
+      nfse_proximo_numero: {
+        Args: { p_ambiente: string; p_prestador: string; p_serie: string }
+        Returns: number
+      }
       baixar_indicacao: {
         Args: { p_indicacao_id: string; p_motivo: string }
         Returns: undefined

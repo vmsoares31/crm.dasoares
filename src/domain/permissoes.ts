@@ -4,7 +4,10 @@ export type Acao =
   | "clientes.editar"
   | "contratos.editar"
   | "financeiro.operar"
-  | "reajuste.aplicar";
+  | "reajuste.aplicar"
+  | "nfse.emitir"
+  | "nfse.cancelar"
+  | "nfse.configurar";
 
 export type Papel = "administrador" | "colaborador";
 
