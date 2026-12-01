@@ -117,3 +117,15 @@ export function conferirEnvioNota(
   }
   return { id: f.id_nota };
 }
+
+/** Data de competência da nota: data real (AAAA-MM-DD), não posterior a hoje (a Receita recusa competência futura). */
+export const dataCompetenciaSchema = (hoje: string) =>
+  texto
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data de competência.")
+    .refine((v) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+      const [a, m, d] = v.split("-").map(Number);
+      const t = new Date(Date.UTC(a, m - 1, d));
+      return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === v;
+    }, "Data de competência inválida.")
+    .refine((v) => v <= hoje, "A data de competência não pode ser futura.");

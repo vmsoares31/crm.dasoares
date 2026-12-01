@@ -3,6 +3,7 @@ import { FaixaAmbiente } from "@/components/faixa-ambiente";
 import { obterEscritorio } from "@/db/escritorio";
 import { buscarTodas } from "@/db/paginar";
 import type { PerfilAtividade } from "@/db/perfis-atividade";
+import { hojeSP } from "@/domain/datas";
 import { formatarDocumento } from "@/domain/documentos";
 import { bloqueioEmissao, type Regime } from "@/domain/nfse-fiscal";
 import { exigirPermissaoPagina } from "@/lib/auth";
@@ -20,10 +21,6 @@ function opcaoPerfil(p: PerfilAtividade): PerfilOpcao {
   };
 }
 
-function mesAnterior(): string {
-  const [a, m] = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7).split("-").map(Number);
-  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
-}
 
 export default async function NovaNotaPage() {
   await exigirPermissaoPagina("nfse.emitir");
@@ -73,7 +70,7 @@ export default async function NovaNotaPage() {
       <FormularioNota
         prestadores={prestadores}
         clientesTomadores={clientes.map((c) => ({ id: c.id, rotulo: `${c.razao_social} (${formatarDocumento(c.documento ?? "")})` }))}
-        competenciaPadrao={mesAnterior()}
+        competenciaPadrao={hojeSP()}
         podeEmitir={!motivoSemEmissao}
         motivoSemEmissao={motivoSemEmissao}
         ambiente={e.nfse_ambiente}

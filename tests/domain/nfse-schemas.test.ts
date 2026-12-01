@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { conferirEnvioNota, confirmacaoAmbienteValida, parametrosFiscaisSchema, perfilAtividadeSchema, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
+import { conferirEnvioNota, confirmacaoAmbienteValida, dataCompetenciaSchema, parametrosFiscaisSchema, perfilAtividadeSchema, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
 
 describe("parametrosFiscaisSchema", () => {
   const base = { codigo_municipio_ibge: "3550308", inscricao_municipal: "", serie_dps: "1", reg_ap_trib_sn: "1" };
@@ -90,5 +90,19 @@ describe("conferirEnvioNota", () => {
     expect(conferirEnvioNota({ id_nota: id, ambiente_exibido: "homologacao" }, "producao")).toEqual({
       erro: "O ambiente de emissão mudou para PRODUÇÃO depois que esta tela foi aberta. Recarregue a página e confira antes de emitir.",
     });
+  });
+});
+
+describe("dataCompetenciaSchema", () => {
+  const hoje = "2026-12-01";
+  it("aceita data até hoje", () => {
+    expect(dataCompetenciaSchema(hoje).parse("2026-11-15")).toBe("2026-11-15");
+    expect(dataCompetenciaSchema(hoje).parse("2026-12-01")).toBe("2026-12-01");
+  });
+  it("recusa data futura, inexistente ou vazia", () => {
+    expect(dataCompetenciaSchema(hoje).safeParse("2026-12-02").error?.issues[0].message).toMatch(/futura/);
+    expect(dataCompetenciaSchema(hoje).safeParse("2026-02-30").success).toBe(false);
+    expect(dataCompetenciaSchema(hoje).safeParse("").success).toBe(false);
+    expect(dataCompetenciaSchema(hoje).safeParse("2026-11").success).toBe(false);
   });
 });

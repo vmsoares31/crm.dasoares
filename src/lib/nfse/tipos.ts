@@ -42,7 +42,7 @@ export type DadosDps = {
   serie: string;
   numero: number;
   emitidaEm: Date;
-  /** 'AAAA-MM' */
+  /** Data de competência 'AAAA-MM-DD' (ou 'AAAA-MM' = dia 1, usado no faturamento mensal). */
   competencia: string;
   codigoMunicipioEmissor: string;
   prestador: PrestadorDps;

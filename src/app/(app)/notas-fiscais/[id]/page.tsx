@@ -40,7 +40,7 @@ export default async function NotaPage({
     ["Prestador", r.prestador],
     ["Tomador", r.tomador],
     ["Atividade", `${d.perfil.nome ?? ""} — ${r.codigos}`],
-    ["Competência", n.competencia.split("-").reverse().join("/")],
+    ["Data de competência", d.competencia.split("-").reverse().join("/")],
     ["Valor do serviço", formatarBRL(n.valor_servico)],
     ["Descrição", d.descricao],
     ["Número da DPS", n.n_dps ? `${n.serie}/${n.n_dps}` : "—"],

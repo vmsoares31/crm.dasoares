@@ -52,6 +52,20 @@ describe("montarDps", () => {
     expect(montarDps(d).xml).toContain("<totTrib><indTotTrib>0</indTotTrib></totTrib>");
   });
 
+  it("data de competência completa vai como está no dCompet", async () => {
+    const d = dadosEscritorio();
+    d.competencia = "2026-11-15";
+    const { xml } = montarDps(d);
+    expect(xml).toContain("<dCompet>2026-11-15</dCompet>");
+    expect(await validarXsd(xml, "DPS")).toEqual({ valido: true });
+  });
+
+  it("data de competência inexistente → erro local", () => {
+    const d = dadosEscritorio();
+    d.competencia = "2026-02-30";
+    expect(() => montarDps(d)).toThrow(/competência/i);
+  });
+
   it("valor em centavos sai com ponto e 2 casas", () => {
     expect(montarDps(dadosEscritorio()).xml).toContain("<vServ>200.58</vServ>");
   });

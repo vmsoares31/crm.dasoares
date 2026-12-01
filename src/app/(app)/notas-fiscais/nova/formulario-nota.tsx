@@ -130,8 +130,8 @@ export function FormularioNota({
       <Card>
         <CardHeader><CardTitle><h2>4. Serviço e valor</h2></CardTitle></CardHeader>
         <CardContent className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-medium"><span>Competência</span>
-            <input type="month" name="competencia" defaultValue={competenciaPadrao} className={campo} required /></label>
+          <label className="space-y-1.5 text-sm font-medium"><span>Data de competência</span>
+            <input type="date" name="competencia" defaultValue={competenciaPadrao} max={competenciaPadrao} className={campo} required /></label>
           <label className="space-y-1.5 text-sm font-medium"><span>Valor do serviço (R$)</span>
             <input name="valor" inputMode="decimal" placeholder="0,00" className={campo} required /></label>
           <label className="space-y-1.5 text-sm font-medium sm:col-span-2"><span>Descrição do serviço</span>

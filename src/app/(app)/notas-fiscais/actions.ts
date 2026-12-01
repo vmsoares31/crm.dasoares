@@ -7,7 +7,8 @@ import type { Json } from "@/db/database.types";
 import { criarDependenciasReais } from "@/db/nfse-notas";
 import type { AnexoSimples, FaixaSimples, Regime } from "@/domain/nfse-fiscal";
 import type { DadosNota, PrestadorFiscal, TomadorParaNota } from "@/domain/nfse-nota";
-import { conferirEnvioNota, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
+import { hojeSP } from "@/domain/datas";
+import { conferirEnvioNota, dataCompetenciaSchema, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { SemPermissaoError, exigirPermissao } from "@/lib/auth";
 import { cancelarNota, emitirNota, marcarCanceladaNoPortal } from "@/lib/nfse/servico-emissao";
@@ -34,9 +35,10 @@ async function montarCopia(d: FormData): Promise<{ dados: DadosNota; linha: Reco
   const supabase = await createServerClient();
   const prestadorId = texto(d, "prestador");
   const perfilId = texto(d, "perfil");
-  const competencia = texto(d, "competencia");
+  const data = dataCompetenciaSchema(hojeSP()).safeParse(texto(d, "competencia"));
+  if (!data.success) return { erro: data.error.issues[0].message };
+  const competencia = data.data;
   const descricao = texto(d, "descricao");
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(competencia)) return { erro: "Informe a competência (mês/ano)." };
   if (!descricao) return { erro: "Informe a descrição do serviço." };
   const valor = valorNotaSchema.safeParse(texto(d, "valor"));
   if (!valor.success) return { erro: valor.error.issues[0].message };
@@ -126,7 +128,8 @@ async function montarCopia(d: FormData): Promise<{ dados: DadosNota; linha: Reco
     valorCentavos: valor.data,
     competencia,
   };
-  return { dados, linha: { ...linha, competencia, valor_servico: valor.data } };
+  // A coluna competencia guarda AAAA-MM (filtros/relatórios); a data completa fica na cópia (dados.competencia).
+  return { dados, linha: { ...linha, competencia: competencia.slice(0, 7), valor_servico: valor.data } };
 }
 
 /** Cria o rascunho e, se pedido, já emite. Redireciona para o detalhe da nota. */

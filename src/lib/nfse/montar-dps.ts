@@ -47,9 +47,18 @@ function totTrib(opSimpNac: 1 | 2 | 3, percentualSN: number | undefined): string
   return el("pTotTribSN", percentualSN.toFixed(2));
 }
 
+/** 'AAAA-MM' → dia 1 do mês; 'AAAA-MM-DD' → a própria data (precisa existir no calendário). */
+export function dataCompetencia(c: string): string {
+  const data = /^\d{4}-(0[1-9]|1[0-2])$/.test(c) ? `${c}-01` : c;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data);
+  const valida = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toISOString().slice(0, 10) === data;
+  if (!valida) throw new Error("Data de competência inválida (use AAAA-MM-DD).");
+  return data;
+}
+
 export function montarDps(d: DadosDps): { id: string; xml: string } {
   const id = montarIdDps(d);
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.competencia)) throw new Error("Competência deve estar no formato AAAA-MM.");
+  const dCompet = dataCompetencia(d.competencia);
   const p = d.prestador;
   const t = d.tomador;
   const s = d.servico;
@@ -120,7 +129,7 @@ export function montarDps(d: DadosDps): { id: string; xml: string } {
     el("verAplic", VERSAO_APLICATIVO) +
     el("serie", so(d.serie)) +
     el("nDPS", d.numero) +
-    el("dCompet", `${d.competencia}-01`) +
+    el("dCompet", dCompet) +
     el("tpEmit", 1) +
     el("finNFSe", 0) +
     el("cLocEmi", d.codigoMunicipioEmissor) +
