@@ -47,3 +47,10 @@ describe("montarPedidoCancelamento", () => {
     expect(() => montarPedidoCancelamento({ ...base(), chaveAcesso: "123" })).toThrow(/50/);
   });
 });
+
+describe("cancelamento em produção", () => {
+  it("valida no XSD de produção", async () => {
+    const { xml } = montarPedidoCancelamento({ ...base(), ambiente: "producao" });
+    expect(await validarXsd(xml, "pedRegEvento", "producao")).toEqual({ valido: true });
+  });
+});

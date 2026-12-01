@@ -112,3 +112,34 @@ describe("validarXsd", () => {
     expect(r.valido).toBe(false);
   });
 });
+
+describe("leiaute de PRODUÇÃO (sem os campos da reforma)", () => {
+  const prod = () => ({ ...dadosEscritorio(), ambiente: "producao" as const });
+
+  it("não envia finNFSe nem indDest e põe xDescServ antes de cNBS", () => {
+    const d = prod();
+    d.servico = { ...d.servico, cTribMun: "001", cNBS: "113022100" };
+    const { xml } = montarDps(d);
+    expect(xml).toContain("<tpAmb>1</tpAmb>");
+    expect(xml).not.toContain("finNFSe");
+    expect(xml).not.toContain("indDest");
+    expect(xml).toMatch(/<cTribMun>001<\/cTribMun><xDescServ>[^<]+<\/xDescServ><cNBS>113022100<\/cNBS>/);
+  });
+
+  it("valida no XSD de produção (inclusive série '1')", async () => {
+    const d = prod();
+    d.servico = { ...d.servico, cTribMun: "001", cNBS: "113022100" };
+    expect(await validarXsd(montarDps(d).xml, "DPS", "producao")).toEqual({ valido: true });
+  });
+
+  it("o XML de homologação NÃO valida no XSD de produção (as versões são mesmo diferentes)", async () => {
+    const r = await validarXsd(montarDps(dadosEscritorio()).xml.replace("<tpAmb>2</tpAmb>", "<tpAmb>1</tpAmb>"), "DPS", "producao");
+    expect(r.valido).toBe(false);
+  });
+
+  it("homologação continua com o leiaute novo", () => {
+    const { xml } = montarDps(dadosEscritorio());
+    expect(xml).toContain("<finNFSe>0</finNFSe>");
+    expect(xml).toContain("<indDest>0</indDest>");
+  });
+});

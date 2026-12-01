@@ -1,4 +1,5 @@
 // Montagem do XML da DPS (leiaute 1.01). Módulo puro: não assina nem envia.
+import { LEIAUTE_POR_AMBIENTE } from "./protocolo";
 import { codigoAmbiente, type DadosDps, type EnderecoNacional } from "./tipos";
 import { DECLARACAO_XML, dataHoraBrasilia, decimal2, el } from "./xml";
 
@@ -87,14 +88,15 @@ export function montarDps(d: DadosDps): { id: string; xml: string } {
     el("email", t.email) +
     "</toma>";
 
+  const rtc = LEIAUTE_POR_AMBIENTE[d.ambiente] === "rtc";
   const serv =
     "<serv>" +
     `<locPrest>${el("cLocPrestacao", s.codigoMunicipioPrestacao)}</locPrest>` +
     "<cServ>" +
     el("cTribNac", s.cTribNac) +
     el("cTribMun", s.cTribMun) +
-    el("cNBS", s.cNBS) +
-    el("xDescServ", s.descricao) +
+    // a ordem de cNBS e xDescServ difere entre os leiautes
+    (rtc ? el("cNBS", s.cNBS) + el("xDescServ", s.descricao) : el("xDescServ", s.descricao) + el("cNBS", s.cNBS)) +
     "</cServ>" +
     "</serv>";
 
@@ -131,11 +133,11 @@ export function montarDps(d: DadosDps): { id: string; xml: string } {
     el("nDPS", d.numero) +
     el("dCompet", dCompet) +
     el("tpEmit", 1) +
-    el("finNFSe", 0) +
+    (rtc ? el("finNFSe", 0) : "") +
     el("cLocEmi", d.codigoMunicipioEmissor) +
     prest +
     toma +
-    el("indDest", 0) +
+    (rtc ? el("indDest", 0) : "") +
     serv +
     valores +
     ibscbs +
