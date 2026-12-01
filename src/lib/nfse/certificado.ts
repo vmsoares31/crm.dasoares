@@ -40,6 +40,19 @@ export function opcoesTls(cert: CertificadoA1): { key: string; cert: string } {
   return { key: cert.chavePrivadaPem, cert: cert.cadeiaPem };
 }
 
+/** Como carregarCertificado, mas exige que o certificado seja do CNPJ do escritório. */
+export function validarCertificadoDoEscritorio(pfx: Buffer, senha: string, cnpjEscritorio: string, agora?: Date): CertificadoA1 {
+  const cert = carregarCertificado(pfx, senha, agora);
+  const esperado = cnpjEscritorio.replace(/\D/g, "");
+  if (cert.cnpj !== esperado) {
+    throw new CertificadoInvalidoError(
+      "formato",
+      `O certificado é do CNPJ ${cert.cnpj ?? "não identificado"}, mas o escritório é ${esperado}.`,
+    );
+  }
+  return cert;
+}
+
 /** Abre o PFX e valida senha, formato e validade. Não compara o CNPJ com nenhum prestador (procuração). */
 export function carregarCertificado(pfx: Buffer, senha: string, agora: Date = new Date()): CertificadoA1 {
   let asn1: forge.asn1.Asn1;
