@@ -28,6 +28,7 @@ export type Database = {
           id: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           atualizado_em?: string
@@ -67,6 +68,7 @@ export type Database = {
           nome: string
           saida: string
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           atualizado_em?: string
@@ -91,12 +93,6 @@ export type Database = {
       }
       clientes: {
         Row: {
-          codigo_municipio_ibge: string | null
-          nfse_habilitado: boolean
-          serie_dps: string
-          simples_anexo: string | null
-          simples_faixa: number | null
-          reg_ap_trib_sn: number
           atualizado_em: string
           atualizado_por: string | null
           bairro: string | null
@@ -104,6 +100,7 @@ export type Database = {
           cep: string | null
           cidade: string | null
           codigo_dominio: number | null
+          codigo_municipio_ibge: string | null
           complemento: string | null
           criado_em: string
           criado_por: string | null
@@ -114,22 +111,22 @@ export type Database = {
           inscricao_estadual: string | null
           inscricao_municipal: string | null
           logradouro: string | null
+          nfse_habilitado: boolean
           nome_fantasia: string | null
           numero: string | null
           observacoes: string | null
           razao_social: string
+          reg_ap_trib_sn: number
           regime: string | null
+          serie_dps: string
+          simples_anexo: string | null
+          simples_faixa: number | null
           situacao: string
           telefone: string | null
           uf: string | null
         }
+        ComputedFields: never
         Insert: {
-          codigo_municipio_ibge?: string | null
-          nfse_habilitado?: boolean
-          serie_dps?: string
-          simples_anexo?: string | null
-          simples_faixa?: number | null
-          reg_ap_trib_sn?: number
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string | null
@@ -137,6 +134,7 @@ export type Database = {
           cep?: string | null
           cidade?: string | null
           codigo_dominio?: number | null
+          codigo_municipio_ibge?: string | null
           complemento?: string | null
           criado_em?: string
           criado_por?: string | null
@@ -147,22 +145,21 @@ export type Database = {
           inscricao_estadual?: string | null
           inscricao_municipal?: string | null
           logradouro?: string | null
+          nfse_habilitado?: boolean
           nome_fantasia?: string | null
           numero?: string | null
           observacoes?: string | null
           razao_social: string
+          reg_ap_trib_sn?: number
           regime?: string | null
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
           situacao?: string
           telefone?: string | null
           uf?: string | null
         }
         Update: {
-          codigo_municipio_ibge?: string | null
-          nfse_habilitado?: boolean
-          serie_dps?: string
-          simples_anexo?: string | null
-          simples_faixa?: number | null
-          reg_ap_trib_sn?: number
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string | null
@@ -170,6 +167,7 @@ export type Database = {
           cep?: string | null
           cidade?: string | null
           codigo_dominio?: number | null
+          codigo_municipio_ibge?: string | null
           complemento?: string | null
           criado_em?: string
           criado_por?: string | null
@@ -180,11 +178,16 @@ export type Database = {
           inscricao_estadual?: string | null
           inscricao_municipal?: string | null
           logradouro?: string | null
+          nfse_habilitado?: boolean
           nome_fantasia?: string | null
           numero?: string | null
           observacoes?: string | null
           razao_social?: string
+          reg_ap_trib_sn?: number
           regime?: string | null
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
           situacao?: string
           telefone?: string | null
           uf?: string | null
@@ -212,6 +215,7 @@ export type Database = {
           tipo: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -277,6 +281,7 @@ export type Database = {
           valor_recebido: number
           vencimento: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -360,6 +365,7 @@ export type Database = {
           id: string
           pdf_path: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -413,6 +419,7 @@ export type Database = {
           situacao: string
           tipo_cobranca: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -479,6 +486,7 @@ export type Database = {
           tipo: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -536,18 +544,6 @@ export type Database = {
       }
       escritorio: {
         Row: {
-          nfse_ambiente: string
-          regime: string | null
-          codigo_municipio_ibge: string
-          serie_dps: string
-          simples_anexo: string | null
-          simples_faixa: number | null
-          reg_ap_trib_sn: number
-          nfse_cert_path: string | null
-          nfse_cert_senha_cifrada: string | null
-          nfse_cert_titular: string | null
-          nfse_cert_cnpj: string | null
-          nfse_cert_validade: string | null
           atualizado_em: string
           atualizado_por: string | null
           bairro: string
@@ -555,6 +551,7 @@ export type Database = {
           cidade: string
           cidade_foro: string
           cnpj: string
+          codigo_municipio_ibge: string
           complemento: string
           crc: string
           criado_em: string
@@ -568,28 +565,28 @@ export type Database = {
           logradouro: string
           modelo_contrato_path: string | null
           multa_pct: number
+          nfse_ambiente: string
+          nfse_cert_cnpj: string | null
+          nfse_cert_path: string | null
+          nfse_cert_senha_cifrada: string | null
+          nfse_cert_titular: string | null
+          nfse_cert_validade: string | null
           nome_cobranca: string
           notificar_em: string
           numero: string
           razao_social: string
+          reg_ap_trib_sn: number
+          regime: string | null
           responsavel_tecnico: string
+          serie_dps: string
+          simples_anexo: string | null
+          simples_faixa: number | null
           telefone: string
           uf: string
           unico: boolean
         }
+        ComputedFields: never
         Insert: {
-          nfse_ambiente?: string
-          regime?: string | null
-          codigo_municipio_ibge?: string
-          serie_dps?: string
-          simples_anexo?: string | null
-          simples_faixa?: number | null
-          reg_ap_trib_sn?: number
-          nfse_cert_path?: string | null
-          nfse_cert_senha_cifrada?: string | null
-          nfse_cert_titular?: string | null
-          nfse_cert_cnpj?: string | null
-          nfse_cert_validade?: string | null
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string
@@ -597,6 +594,7 @@ export type Database = {
           cidade?: string
           cidade_foro?: string
           cnpj: string
+          codigo_municipio_ibge?: string
           complemento?: string
           crc?: string
           criado_em?: string
@@ -610,28 +608,27 @@ export type Database = {
           logradouro?: string
           modelo_contrato_path?: string | null
           multa_pct?: number
+          nfse_ambiente?: string
+          nfse_cert_cnpj?: string | null
+          nfse_cert_path?: string | null
+          nfse_cert_senha_cifrada?: string | null
+          nfse_cert_titular?: string | null
+          nfse_cert_validade?: string | null
           nome_cobranca?: string
           notificar_em?: string
           numero?: string
           razao_social: string
+          reg_ap_trib_sn?: number
+          regime?: string | null
           responsavel_tecnico?: string
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
           telefone?: string
           uf?: string
           unico?: boolean
         }
         Update: {
-          nfse_ambiente?: string
-          regime?: string | null
-          codigo_municipio_ibge?: string
-          serie_dps?: string
-          simples_anexo?: string | null
-          simples_faixa?: number | null
-          reg_ap_trib_sn?: number
-          nfse_cert_path?: string | null
-          nfse_cert_senha_cifrada?: string | null
-          nfse_cert_titular?: string | null
-          nfse_cert_cnpj?: string | null
-          nfse_cert_validade?: string | null
           atualizado_em?: string
           atualizado_por?: string | null
           bairro?: string
@@ -639,6 +636,7 @@ export type Database = {
           cidade?: string
           cidade_foro?: string
           cnpj?: string
+          codigo_municipio_ibge?: string
           complemento?: string
           crc?: string
           criado_em?: string
@@ -652,11 +650,22 @@ export type Database = {
           logradouro?: string
           modelo_contrato_path?: string | null
           multa_pct?: number
+          nfse_ambiente?: string
+          nfse_cert_cnpj?: string | null
+          nfse_cert_path?: string | null
+          nfse_cert_senha_cifrada?: string | null
+          nfse_cert_titular?: string | null
+          nfse_cert_validade?: string | null
           nome_cobranca?: string
           notificar_em?: string
           numero?: string
           razao_social?: string
+          reg_ap_trib_sn?: number
+          regime?: string | null
           responsavel_tecnico?: string
+          serie_dps?: string
+          simples_anexo?: string | null
+          simples_faixa?: number | null
           telefone?: string
           uf?: string
           unico?: boolean
@@ -676,6 +685,7 @@ export type Database = {
           motivo: string | null
           para: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -723,6 +733,7 @@ export type Database = {
           indicador_id: string
           motivo_baixa: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -781,6 +792,7 @@ export type Database = {
           situacao: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -857,7 +869,7 @@ export type Database = {
           competencia: string
           criado_em: string
           criado_por: string | null
-          dados: Json
+          dados: NonNullable<Json>
           dps_xml: string | null
           erros: Json | null
           id: string
@@ -873,6 +885,7 @@ export type Database = {
           tomador_id: string | null
           valor_servico: number
         }
+        ComputedFields: never
         Insert: {
           ambiente: string
           atualizado_em?: string
@@ -885,7 +898,7 @@ export type Database = {
           competencia: string
           criado_em?: string
           criado_por?: string | null
-          dados: Json
+          dados: NonNullable<Json>
           dps_xml?: string | null
           erros?: Json | null
           id?: string
@@ -913,7 +926,7 @@ export type Database = {
           competencia?: string
           criado_em?: string
           criado_por?: string | null
-          dados?: Json
+          dados?: NonNullable<Json>
           dps_xml?: string | null
           erros?: Json | null
           id?: string
@@ -972,6 +985,7 @@ export type Database = {
           serie: string
           ultimo: number
         }
+        ComputedFields: never
         Insert: {
           ambiente: string
           atualizado_em?: string
@@ -994,8 +1008,7 @@ export type Database = {
           serie?: string
           ultimo?: number
         }
-        Relationships: [
-        ]
+        Relationships: []
       }
       nfse_tomadores: {
         Row: {
@@ -1016,6 +1029,7 @@ export type Database = {
           nome: string
           numero: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -1073,6 +1087,7 @@ export type Database = {
           id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -1123,6 +1138,7 @@ export type Database = {
           mes: number
           valor: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -1169,6 +1185,7 @@ export type Database = {
           papel: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -1213,6 +1230,7 @@ export type Database = {
           tp_ret_issqn: number
           trib_issqn: number
         }
+        ComputedFields: never
         Insert: {
           aliquota_iss?: number | null
           ativo?: boolean
@@ -1271,6 +1289,7 @@ export type Database = {
           id: string
           papel: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           atualizado_em?: string
@@ -1302,6 +1321,7 @@ export type Database = {
           nome: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -1337,6 +1357,7 @@ export type Database = {
           nome: string
           participacao: number | null
         }
+        ComputedFields: never
         Insert: {
           administrador?: boolean
           atualizado_em?: string
@@ -1397,6 +1418,7 @@ export type Database = {
           valor_recebido: number | null
           vencimento: string | null
         }
+        ComputedFields: never
         Insert: {
           atrasada?: never
           atualizado_em?: string | null
@@ -1469,10 +1491,6 @@ export type Database = {
       }
     }
     Functions: {
-      nfse_proximo_numero: {
-        Args: { p_ambiente: string; p_prestador: string; p_serie: string }
-        Returns: number
-      }
       baixar_indicacao: {
         Args: { p_indicacao_id: string; p_motivo: string }
         Returns: undefined
@@ -1501,6 +1519,10 @@ export type Database = {
           p_regerar: boolean
         }
         Returns: Json
+      }
+      nfse_proximo_numero: {
+        Args: { p_ambiente: string; p_prestador: string; p_serie: string }
+        Returns: number
       }
       reavaliar_credito_indicacao: {
         Args: { p_indicacao_id: string }
