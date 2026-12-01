@@ -98,3 +98,22 @@ export const valorNotaSchema = texto
   .min(1, "Informe o valor da nota.")
   .transform(parseBRL)
   .pipe(z.number().int().positive("O valor da nota deve ser maior que zero."));
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Confere o envio do formulário de nova nota: o id gerado na tela (evita criar a nota em dobro em
+ * reenvios) e o ambiente que o usuário viu (evita emitir em produção achando que é homologação).
+ */
+export function conferirEnvioNota(
+  f: { id_nota: string; ambiente_exibido: string },
+  ambienteAtual: "homologacao" | "producao",
+): { id: string } | { erro: string } {
+  if (!UUID.test(f.id_nota)) return { erro: "Formulário desatualizado. Recarregue a página e tente de novo." };
+  if (f.ambiente_exibido !== ambienteAtual) {
+    return {
+      erro: `O ambiente de emissão mudou para ${ambienteAtual === "producao" ? "PRODUÇÃO" : "HOMOLOGAÇÃO"} depois que esta tela foi aberta. Recarregue a página e confira antes de emitir.`,
+    };
+  }
+  return { id: f.id_nota };
+}

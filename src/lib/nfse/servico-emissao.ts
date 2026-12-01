@@ -4,6 +4,7 @@ import { montarDadosDps, type DadosNota } from "@/domain/nfse-nota";
 import { assinarXml } from "./assinar";
 import type { CertificadoA1 } from "./certificado";
 import { emitirComSeguranca, type ClienteSefin, type ResultadoEmissao } from "./cliente-api";
+import { decimal2 } from "./xml";
 import { montarDps } from "./montar-dps";
 import { montarPedidoCancelamento } from "./montar-evento";
 import type { Ambiente } from "./tipos";
@@ -21,13 +22,15 @@ export type NotaRegistro = {
   id_dps: string | null;
   dps_xml: string | null;
   chave_acesso: string | null;
+  /** Versão da linha (atualizado_em): a reserva só vale se ninguém mexeu na nota depois da leitura. */
+  atualizado_em: string;
 };
 
 export type DepsEmissao = {
   repo: {
     obter(id: string): Promise<NotaRegistro>;
-    /** rascunho | rejeitada | pendente_verificacao → enviando, de forma condicional (atômica). */
-    reservarEnvio(id: string): Promise<boolean>;
+    /** → enviando, só se a linha ainda estiver na versão lida (compare-and-set atômico). */
+    reservarEnvio(id: string, versaoLida: string): Promise<boolean>;
     voltarSituacao(id: string, situacao: SituacaoNota): Promise<void>;
     gravarPreparo(id: string, p: { serie: string; n_dps: number; id_dps: string; dps_xml: string }): Promise<void>;
     gravarResultado(id: string, r: ResultadoEmissao): Promise<void>;
@@ -41,21 +44,40 @@ export type DepsEmissao = {
 
 export const MSG_CANCELAR_NO_PORTAL = "Notas de clientes são canceladas no portal. Use 'Marcar como cancelada no portal'.";
 
+/** Nota em "enviando" há mais que isto é considerada travada (ex.: servidor reiniciado durante o envio). */
+export const ENVIANDO_TRAVADA_MS = 3 * 60_000;
+
+function podeReservar(n: NotaRegistro, agora: Date): boolean {
+  if (n.situacao === "rascunho" || n.situacao === "rejeitada" || n.situacao === "pendente_verificacao") return true;
+  if (n.situacao !== "enviando" || !n.dps_xml || !n.id_dps) return false;
+  const t = Date.parse(n.atualizado_em);
+  return Number.isFinite(t) && agora.getTime() - t > ENVIANDO_TRAVADA_MS;
+}
+
+/** A NFS-e devolvida pela Receita é desta nota? (protege a recuperação por Id de DPS de séries usadas fora do CRM) */
+export function nfseConfere(nfseXml: string, dados: DadosNota): boolean {
+  if (!nfseXml) return true;
+  return nfseXml.includes(dados.prestador.cnpj) && nfseXml.includes(`<vServ>${decimal2(dados.valorCentavos)}</vServ>`);
+}
+
 export async function emitirNota(deps: DepsEmissao, notaId: string): Promise<ResultadoEmissao | { tipo: "ja_enviada" }> {
   const nota = await deps.repo.obter(notaId);
-  if (!(await deps.repo.reservarEnvio(notaId))) return { tipo: "ja_enviada" };
+  if (!podeReservar(nota, deps.agora())) return { tipo: "ja_enviada" };
+  if (!(await deps.repo.reservarEnvio(notaId, nota.atualizado_em))) return { tipo: "ja_enviada" };
 
   let cert: CertificadoA1;
   let idDps: string;
   let xml: string;
   try {
     cert = await deps.certificado();
-    if (nota.situacao === "pendente_verificacao" && nota.dps_xml && nota.id_dps) {
+    if ((nota.situacao === "pendente_verificacao" || nota.situacao === "enviando") && nota.dps_xml && nota.id_dps) {
       // Pode já ter sido autorizada: reenviar o MESMO XML (emitirComSeguranca consulta antes de repetir).
       idDps = nota.id_dps;
       xml = nota.dps_xml;
     } else {
       const serie = nota.dados.prestador.serie;
+      // Valida os cadastros antes de consumir um número.
+      montarDadosDps(nota.dados, { ambiente: nota.ambiente, numero: 1, emitidaEm: deps.agora() });
       const numero =
         nota.n_dps ?? (await deps.proximoNumero(nota.dados.prestador.clienteId ?? "escritorio", nota.ambiente, serie));
       const dps = montarDps(montarDadosDps(nota.dados, { ambiente: nota.ambiente, numero, emitidaEm: deps.agora() }));
@@ -71,11 +93,17 @@ export async function emitirNota(deps: DepsEmissao, notaId: string): Promise<Res
       await deps.repo.gravarPreparo(notaId, { serie, n_dps: numero, id_dps: idDps, dps_xml: xml });
     }
   } catch (e) {
-    await deps.repo.voltarSituacao(notaId, nota.situacao);
+    await deps.repo.voltarSituacao(notaId, nota.situacao === "enviando" ? "pendente_verificacao" : nota.situacao);
     throw e;
   }
 
-  const r = await emitirComSeguranca(deps.clienteSefin(nota.ambiente, cert), idDps, xml);
+  let r = await emitirComSeguranca(deps.clienteSefin(nota.ambiente, cert), idDps, xml);
+  if (r.tipo === "autorizada" && !nfseConfere(r.nfseXml, nota.dados)) {
+    r = {
+      tipo: "indeterminada",
+      motivo: `A Receita devolveu a NFS-e ${r.chaveAcesso}, mas ela não confere com esta nota (prestador/valor). Verifique no portal antes de qualquer reenvio.`,
+    };
+  }
   await deps.repo.gravarResultado(notaId, r);
   return r;
 }

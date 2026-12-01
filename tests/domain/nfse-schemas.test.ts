@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { confirmacaoAmbienteValida, parametrosFiscaisSchema, perfilAtividadeSchema, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
+import { conferirEnvioNota, confirmacaoAmbienteValida, parametrosFiscaisSchema, perfilAtividadeSchema, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
 
 describe("parametrosFiscaisSchema", () => {
   const base = { codigo_municipio_ibge: "3550308", inscricao_municipal: "", serie_dps: "1", reg_ap_trib_sn: "1" };
@@ -76,5 +76,19 @@ describe("valorNotaSchema", () => {
     expect(valorNotaSchema.parse("200,58")).toBe(20058);
     expect(valorNotaSchema.safeParse("0").success).toBe(false);
     expect(valorNotaSchema.safeParse("").success).toBe(false);
+  });
+});
+
+describe("conferirEnvioNota", () => {
+  const id = "3f2a9c1e-8b7d-4e6f-9a0b-1c2d3e4f5a6b";
+  it("exige o id gerado no formulário (UUID) para não criar nota em dobro", () => {
+    expect(conferirEnvioNota({ id_nota: "", ambiente_exibido: "homologacao" }, "homologacao")).toEqual({ erro: expect.stringMatching(/recarregue/i) });
+    expect(conferirEnvioNota({ id_nota: "abc", ambiente_exibido: "homologacao" }, "homologacao")).toEqual({ erro: expect.stringMatching(/recarregue/i) });
+    expect(conferirEnvioNota({ id_nota: id, ambiente_exibido: "homologacao" }, "homologacao")).toEqual({ id });
+  });
+  it("recusa quando o ambiente mudou depois que a tela foi aberta", () => {
+    expect(conferirEnvioNota({ id_nota: id, ambiente_exibido: "homologacao" }, "producao")).toEqual({
+      erro: "O ambiente de emissão mudou para PRODUÇÃO depois que esta tela foi aberta. Recarregue a página e confira antes de emitir.",
+    });
   });
 });

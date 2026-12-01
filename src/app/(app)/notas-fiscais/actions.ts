@@ -7,7 +7,7 @@ import type { Json } from "@/db/database.types";
 import { criarDependenciasReais } from "@/db/nfse-notas";
 import type { AnexoSimples, FaixaSimples, Regime } from "@/domain/nfse-fiscal";
 import type { DadosNota, PrestadorFiscal, TomadorParaNota } from "@/domain/nfse-nota";
-import { tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
+import { conferirEnvioNota, tomadorSchema, valorNotaSchema } from "@/domain/nfse-schemas";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { SemPermissaoError, exigirPermissao } from "@/lib/auth";
 import { cancelarNota, emitirNota, marcarCanceladaNoPortal } from "@/lib/nfse/servico-emissao";
@@ -84,13 +84,24 @@ async function montarCopia(d: FormData): Promise<{ dados: DadosNota; linha: Reco
     if (tomadorId === "novo") {
       const novo = tomadorSchema.safeParse({ documento: texto(d, "novo_documento"), nome: texto(d, "novo_nome"), email: texto(d, "novo_email") });
       if (!novo.success) return { erro: novo.error.issues.map((i) => i.message).join(" · ") };
-      const { data: t, error } = await supabase
+      // Se o documento já está na agenda, usa o cadastro existente (não apaga endereço/IM já guardados).
+      const { data: existente } = await supabase
         .from("nfse_tomadores")
-        .upsert({ ...novo.data, cliente_id: clienteId! }, { onConflict: "cliente_id,documento" })
         .select("id")
-        .single();
-      if (error || !t) return { erro: "Não foi possível salvar o novo tomador." };
-      tomadorId = t.id;
+        .eq("cliente_id", clienteId!)
+        .eq("documento", novo.data.documento)
+        .maybeSingle();
+      if (existente) {
+        tomadorId = existente.id;
+      } else {
+        const { data: t, error } = await supabase
+          .from("nfse_tomadores")
+          .insert({ ...novo.data, cliente_id: clienteId! })
+          .select("id")
+          .single();
+        if (error || !t) return { erro: "Não foi possível salvar o novo tomador." };
+        tomadorId = t.id;
+      }
     }
     const { data: t } = await supabase.from("nfse_tomadores").select("*").eq("id", tomadorId).eq("cliente_id", clienteId!).maybeSingle();
     if (!t) return { erro: "Selecione o tomador do serviço." };
@@ -122,32 +133,42 @@ async function montarCopia(d: FormData): Promise<{ dados: DadosNota; linha: Reco
 export async function criarNota(_: Resultado, d: FormData): Promise<Resultado> {
   const negado = await autorizar("nfse.emitir");
   if (negado) return { erro: negado };
-  const copia = await montarCopia(d);
-  if ("erro" in copia) return { erro: copia.erro };
 
   const supabase = await createServerClient();
   const { data: e } = await supabase.from("escritorio").select("nfse_ambiente").limit(1).single();
-  const { data: nota, error } = await supabase
+  const ambiente = e?.nfse_ambiente === "producao" ? "producao" : "homologacao";
+  const envio = conferirEnvioNota({ id_nota: texto(d, "id_nota"), ambiente_exibido: texto(d, "ambiente_exibido") }, ambiente);
+  if ("erro" in envio) return { erro: envio.erro };
+
+  // Reenvio do mesmo formulário (Enter duas vezes, nova tentativa do navegador): vai para a nota já criada.
+  const { data: jaExiste } = await supabase.from("nfse_notas").select("id").eq("id", envio.id).maybeSingle();
+  if (jaExiste) redirect(`/notas-fiscais/${envio.id}`);
+
+  const copia = await montarCopia(d);
+  if ("erro" in copia) return { erro: copia.erro };
+
+  const { error } = await supabase
     .from("nfse_notas")
-    .insert({ ...copia.linha, ambiente: e?.nfse_ambiente ?? "homologacao", origem: "pedido", dados: copia.dados as unknown as Json } as never)
-    .select("id")
-    .single<{ id: string }>();
-  if (error || !nota) {
-    console.error(`[nfse] criar nota: ${error?.message}`);
+    .insert({ ...copia.linha, id: envio.id, ambiente, origem: "pedido", dados: copia.dados as unknown as Json } as never);
+  if (error) {
+    if (error.code === "23505") redirect(`/notas-fiscais/${envio.id}`);
+    console.error(`[nfse] criar nota: ${error.message}`);
     return { erro: "Não foi possível criar a nota. Tente novamente." };
   }
-  await registrarAuditoria("nfse.nota.criar", "nfse_notas", nota.id, { ambiente: e?.nfse_ambiente });
+  await registrarAuditoria("nfse.nota.criar", "nfse_notas", envio.id, { ambiente });
 
+  let aviso = "";
   if (d.get("acao") === "emitir") {
     try {
-      await emitirNota(await criarDependenciasReais(), nota.id);
-      await registrarAuditoria("nfse.nota.emitir", "nfse_notas", nota.id);
+      const r = await emitirNota(await criarDependenciasReais(), envio.id);
+      await registrarAuditoria("nfse.nota.emitir", "nfse_notas", envio.id, { resultado: r.tipo });
     } catch (err) {
-      console.error(`[nfse] emitir: ${err instanceof Error ? err.message : err}`);
+      aviso = err instanceof Error ? err.message : "Não foi possível emitir a nota.";
+      console.error(`[nfse] emitir: ${aviso}`);
     }
   }
   revalidatePath("/notas-fiscais");
-  redirect(`/notas-fiscais/${nota.id}`);
+  redirect(`/notas-fiscais/${envio.id}${aviso ? `?aviso=${encodeURIComponent(aviso)}` : ""}`);
 }
 
 export async function emitir(notaId: string): Promise<Resultado> {

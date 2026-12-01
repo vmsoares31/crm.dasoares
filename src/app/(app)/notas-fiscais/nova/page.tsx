@@ -60,7 +60,9 @@ export default async function NovaNotaPage() {
   const validade = e.nfse_cert_validade ? new Date(e.nfse_cert_validade) : null;
   const motivoSemEmissao = !e.nfse_cert_path
     ? "Cadastre o certificado digital do escritório em Escritório > Nota fiscal antes de emitir."
-    : validade && validade.getTime() < Date.now()
+    : e.nfse_cert_cnpj && e.nfse_cert_cnpj !== e.cnpj
+      ? "O certificado guardado é de outro CNPJ que o do escritório. Envie o certificado correto antes de emitir."
+      : validade && validade.getTime() < Date.now()
       ? "O certificado digital do escritório está vencido. Envie o certificado renovado antes de emitir."
       : null;
 
@@ -74,6 +76,7 @@ export default async function NovaNotaPage() {
         competenciaPadrao={mesAnterior()}
         podeEmitir={!motivoSemEmissao}
         motivoSemEmissao={motivoSemEmissao}
+        ambiente={e.nfse_ambiente}
       />
     </div>
   );

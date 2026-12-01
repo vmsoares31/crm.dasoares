@@ -16,8 +16,15 @@ export const runtime = "nodejs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Erro = { codigo?: string; descricao?: string };
 
-export default async function NotaPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function NotaPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string }>;
+}) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   if (!UUID.test(id)) notFound();
   const [n, usuario] = await Promise.all([obterNota(id), usuarioAtual()]);
   if (!n) notFound();
@@ -48,6 +55,9 @@ export default async function NotaPage({ params }: { params: Promise<{ id: strin
     <div className="max-w-3xl space-y-6">
       <CabecalhoPagina titulo="Nota fiscal" voltar={{ href: "/notas-fiscais", rotulo: "Notas fiscais" }} />
       <FaixaAmbiente ambiente={n.ambiente} />
+      {aviso && n.situacao === "rascunho" && (
+        <p role="alert" className="rounded-lg bg-yellow-100 px-3 py-2 text-sm font-medium text-yellow-950">A nota foi salva como rascunho, mas não foi emitida: {aviso}</p>
+      )}
       <Card>
         <CardHeader><CardTitle><h2>Dados da nota</h2></CardTitle></CardHeader>
         <CardContent>
@@ -74,8 +84,18 @@ export default async function NotaPage({ params }: { params: Promise<{ id: strin
         <CardHeader><CardTitle><h2>Ações</h2></CardTitle></CardHeader>
         <CardContent className="space-y-4">
           {podeEmitir && n.situacao === "rascunho" && <BotaoEmitir notaId={n.id} rotulo="Emitir nota" />}
-          {podeEmitir && n.situacao === "rejeitada" && <BotaoEmitir notaId={n.id} rotulo="Corrigir cadastro e emitir de novo" />}
-          {podeEmitir && n.situacao === "pendente_verificacao" && <BotaoEmitir notaId={n.id} rotulo="Verificar e reenviar" />}
+          {podeEmitir && n.situacao === "rejeitada" && (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                A nota usa os dados do momento em que foi criada. Se o erro for de cadastro (códigos, tomador, regime), corrija o
+                cadastro e crie uma nova nota; se foi uma falha momentânea, tente de novo.
+              </p>
+              <BotaoEmitir notaId={n.id} rotulo="Tentar de novo" />
+            </div>
+          )}
+          {podeEmitir && (n.situacao === "pendente_verificacao" || (n.situacao === "enviando" && Date.now() - Date.parse(n.atualizado_em) > 3 * 60_000)) && (
+            <BotaoEmitir notaId={n.id} rotulo="Verificar na Receita e reenviar" />
+          )}
           {n.nfse_xml && <a href={`/notas-fiscais/${n.id}/xml`} className="link block text-sm">Baixar XML da NFS-e</a>}
           {n.situacao === "autorizada" && (doCliente ? podeEmitir : podeCancelar) && <FormCancelamento notaId={n.id} viaPortal={doCliente} />}
         </CardContent>

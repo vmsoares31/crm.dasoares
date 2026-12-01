@@ -26,6 +26,8 @@ function dados(prestadorCliente = false): DadosNota {
   };
 }
 
+const NFSE_OK = "<NFSe><CNPJ>12345678000195</CNPJ><vServ>1.00</vServ></NFSe>";
+
 function cenario(o: {
   situacao: NotaRegistro["situacao"];
   ambiente?: Ambiente;
@@ -33,47 +35,62 @@ function cenario(o: {
   serie?: string;
   prestadorCliente?: boolean;
   certificadoFalha?: string;
+  dps_xml?: string;
+  id_dps?: string;
+  atualizadoHaMin?: number;
+  nfseXmlRetorno?: string;
+  antesDeReservar?: () => void;
 }) {
+  const AGORA = new Date("2026-12-01T15:00:00Z");
   const notas = new Map<string, NotaRegistro & Record<string, unknown>>();
   notas.set("n1", {
     id: "n1", ambiente: o.ambiente ?? "homologacao", situacao: o.situacao, dados: dados(o.prestadorCliente),
-    serie: o.serie ?? null, n_dps: o.n_dps ?? null, id_dps: null, dps_xml: null,
+    serie: o.serie ?? null, n_dps: o.n_dps ?? null, id_dps: o.id_dps ?? null, dps_xml: o.dps_xml ?? null,
     chave_acesso: o.situacao === "autorizada" ? CHAVE : null,
+    atualizado_em: new Date(AGORA.getTime() - (o.atualizadoHaMin ?? 0) * 60_000).toISOString(),
   });
+  let versao = 0;
+  const tocar = (n: Record<string, unknown>) => { n.atualizado_em = `v${++versao}`; };
   let ultimo = 0;
   let envios = 0;
+  const enviados: string[] = [];
   const ambientes: Ambiente[] = [];
   const eventos: string[] = [];
 
   const fakeSefin = (amb: Ambiente): ClienteSefin =>
     ({
-      async emitir(): Promise<ResultadoEmissao> {
+      async emitir(xml: string): Promise<ResultadoEmissao> {
         envios++;
+        enviados.push(xml);
         ambientes.push(amb);
         await Promise.resolve();
-        return { tipo: "autorizada", chaveAcesso: CHAVE, nfseXml: "<NFSe/>", alertas: [] };
+        return { tipo: "autorizada", chaveAcesso: CHAVE, nfseXml: o.nfseXmlRetorno ?? NFSE_OK, alertas: [] };
       },
       async consultarDps() { return { existe: false as const }; },
-      async consultarNfse() { return { nfseXml: "<NFSe/>" }; },
+      async consultarNfse() { return { nfseXml: NFSE_OK }; },
       async registrarEvento(_chave: string, xml: string) { eventos.push(xml); return { tipo: "registrado" as const, eventoXml: "<evento/>" }; },
       async baixarDanfse() { return Buffer.alloc(0); },
     }) as ClienteSefin;
 
   const deps: DepsEmissao = {
     repo: {
-      async obter(id) { return { ...notas.get(id)! }; },
-      async reservarEnvio(id) {
+      async obter(id) { return { ...notas.get(id)! } as NotaRegistro; },
+      async reservarEnvio(id, versaoLida) {
+        o.antesDeReservar?.();
         const n = notas.get(id)!;
-        if (!["rascunho", "rejeitada", "pendente_verificacao"].includes(n.situacao)) return false;
+        if (n.atualizado_em !== versaoLida) return false;
         n.situacao = "enviando";
+        tocar(n);
         return true;
       },
-      async voltarSituacao(id, situacao) { notas.get(id)!.situacao = situacao; },
-      async gravarPreparo(id, p) { Object.assign(notas.get(id)!, p); },
+      async voltarSituacao(id, situacao) { const n = notas.get(id)!; n.situacao = situacao; tocar(n); },
+      async gravarPreparo(id, p) { const n = notas.get(id)!; Object.assign(n, p); tocar(n); },
       async gravarResultado(id, r) {
         const n = notas.get(id)!;
         if (r.tipo === "autorizada") Object.assign(n, { situacao: "autorizada", chave_acesso: r.chaveAcesso });
         else n.situacao = r.tipo === "rejeitada" ? "rejeitada" : "pendente_verificacao";
+        n.erros = r.tipo === "indeterminada" ? r.motivo : null;
+        tocar(n);
       },
       async gravarCancelamento(id, via, motivo) { Object.assign(notas.get(id)!, { situacao: "cancelada", cancelamento_via: via, cancelamento_motivo: motivo }); },
     },
@@ -83,9 +100,9 @@ function cenario(o: {
       return cert;
     },
     clienteSefin: (amb) => fakeSefin(amb),
-    agora: () => new Date("2026-12-01T15:00:00Z"),
+    agora: () => AGORA,
   };
-  return { deps, estado: (id: string) => notas.get(id)!, envios: () => envios, ambientesUsados: () => ambientes, eventos };
+  return { deps, estado: (id: string) => notas.get(id)!, envios: () => envios, enviados, ambientesUsados: () => ambientes, eventos, notas };
 }
 
 describe("emitirNota", () => {
@@ -154,5 +171,39 @@ describe("cancelamento", () => {
     expect(cli.estado("n1")).toMatchObject({ situacao: "cancelada", cancelamento_via: "portal" });
     const esc = cenario({ situacao: "autorizada" });
     expect((await marcarCanceladaNoPortal(esc.deps, "n1", "x")).ok).toBe(false);
+  });
+});
+
+describe("emitirNota — concorrência e recuperação", () => {
+  it("outra aba mexeu na nota entre a leitura e a reserva → ja_enviada, sem envio", async () => {
+    let c: ReturnType<typeof cenario>;
+    c = cenario({
+      situacao: "rascunho",
+      antesDeReservar: () => {
+        const n = c.notas.get("n1")!;
+        Object.assign(n, { situacao: "pendente_verificacao", dps_xml: "<DPS-da-outra-aba/>", atualizado_em: "outra" });
+      },
+    });
+    expect(await emitirNota(c.deps, "n1")).toEqual({ tipo: "ja_enviada" });
+    expect(c.envios()).toBe(0);
+  });
+
+  it("nota travada em 'enviando' há mais de 3 min é reenviada com o MESMO XML", async () => {
+    const c = cenario({ situacao: "enviando", dps_xml: "<DPS-assinada/>", id_dps: "DPS1", n_dps: 1, serie: "1", atualizadoHaMin: 5 });
+    expect((await emitirNota(c.deps, "n1")).tipo).toBe("autorizada");
+    expect(c.enviados).toEqual(["<DPS-assinada/>"]);
+  });
+
+  it("nota em 'enviando' recente não é tocada", async () => {
+    const c = cenario({ situacao: "enviando", dps_xml: "<DPS-assinada/>", id_dps: "DPS1", atualizadoHaMin: 1 });
+    expect(await emitirNota(c.deps, "n1")).toEqual({ tipo: "ja_enviada" });
+    expect(c.envios()).toBe(0);
+  });
+
+  it("NFS-e devolvida que não confere com a nota (outro valor) não é aceita como autorizada", async () => {
+    const c = cenario({ situacao: "rascunho", nfseXmlRetorno: "<NFSe><CNPJ>12345678000195</CNPJ><vServ>999.00</vServ></NFSe>" });
+    expect((await emitirNota(c.deps, "n1")).tipo).toBe("indeterminada");
+    expect(c.estado("n1").situacao).toBe("pendente_verificacao");
+    expect(String(c.estado("n1").erros)).toMatch(/não confere/);
   });
 });

@@ -23,13 +23,17 @@ export function FormularioNota({
   competenciaPadrao,
   podeEmitir,
   motivoSemEmissao,
+  ambiente,
 }: {
   prestadores: PrestadorOpcao[];
   clientesTomadores: { id: string; rotulo: string }[];
   competenciaPadrao: string;
   podeEmitir: boolean;
   motivoSemEmissao: string | null;
+  ambiente: string;
 }) {
+  // Id da nota gerado na tela: reenvios do mesmo formulário caem na mesma nota.
+  const [idNota] = useState(() => crypto.randomUUID());
   const [estado, acao, pendente] = useActionState<Resultado, FormData>(criarNota, {});
   const [prestadorId, setPrestadorId] = useState(prestadores[0]?.id ?? "");
   const prestador = useMemo(() => prestadores.find((p) => p.id === prestadorId), [prestadores, prestadorId]);
@@ -60,6 +64,8 @@ export function FormularioNota({
 
   return (
     <form action={acao} className="space-y-6">
+      <input type="hidden" name="id_nota" value={idNota} />
+      <input type="hidden" name="ambiente_exibido" value={ambiente} />
       <Card>
         <CardHeader><CardTitle><h2>1. Prestador</h2></CardTitle></CardHeader>
         <CardContent className="space-y-3">
@@ -135,7 +141,7 @@ export function FormularioNota({
 
       {motivoSemEmissao && <p role="alert" className="rounded-lg bg-yellow-100 px-3 py-2 text-sm font-medium text-yellow-950">{motivoSemEmissao}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" name="acao" value="emitir" disabled={pendente || !podeEmitir || !!bloqueio || !perfilId}>Emitir nota</Button>
+        <Button type="submit" name="acao" value="emitir" disabled={pendente || !podeEmitir || !!bloqueio || !perfilId}>{ambiente === "producao" ? "Emitir nota (PRODUÇÃO)" : "Emitir nota (homologação)"}</Button>
         <Button type="submit" name="acao" value="rascunho" variant="outline" disabled={pendente || !perfilId}>Salvar rascunho</Button>
       </div>
       {estado.erro && <Mensagem tipo="erro">{estado.erro}</Mensagem>}

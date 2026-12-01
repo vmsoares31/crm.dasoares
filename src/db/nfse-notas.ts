@@ -22,6 +22,7 @@ function paraRegistro(n: NotaFiscal): NotaRegistro {
     id_dps: n.id_dps,
     dps_xml: n.dps_xml,
     chave_acesso: n.chave_acesso,
+    atualizado_em: n.atualizado_em,
   };
 }
 
@@ -40,12 +41,14 @@ export async function criarDependenciasReais(): Promise<DepsEmissao> {
         if (error || !data) throw new Error("Nota não encontrada.");
         return paraRegistro(data);
       },
-      async reservarEnvio(id) {
+      async reservarEnvio(id, versaoLida) {
+        // compare-and-set: só reserva se a linha ainda está na versão lida (atualizado_em muda a cada update).
         const { data, error } = await supabase
           .from("nfse_notas")
           .update({ situacao: "enviando" })
           .eq("id", id)
-          .in("situacao", ["rascunho", "rejeitada", "pendente_verificacao"])
+          .eq("atualizado_em", versaoLida)
+          .in("situacao", ["rascunho", "rejeitada", "pendente_verificacao", "enviando"])
           .select("id");
         if (error) throw new Error(`Falha ao reservar a nota: ${error.message}`);
         return (data ?? []).length === 1;
