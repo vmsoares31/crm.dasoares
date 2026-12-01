@@ -1,7 +1,7 @@
 // Pedido de registro de evento de cancelamento (e101101). Módulo puro: não assina nem envia.
 import { NAMESPACE_NFSE, VERSAO_APLICATIVO, VERSAO_LEIAUTE } from "./montar-dps";
 import { codigoAmbiente, type Ambiente } from "./tipos";
-import { dataHoraBrasilia, el } from "./xml";
+import { DECLARACAO_XML, dataHoraBrasilia, el } from "./xml";
 
 export const EVENTO_CANCELAMENTO = "101101";
 
@@ -35,5 +35,5 @@ export function montarPedidoCancelamento(p: {
     el("xMotivo", motivo) +
     `</e${EVENTO_CANCELAMENTO}>` +
     "</infPedReg>";
-  return { id, xml: `<pedRegEvento xmlns="${NAMESPACE_NFSE}" versao="${VERSAO_LEIAUTE}">${inf}</pedRegEvento>` };
+  return { id, xml: `${DECLARACAO_XML}<pedRegEvento xmlns="${NAMESPACE_NFSE}" versao="${VERSAO_LEIAUTE}">${inf}</pedRegEvento>` };
 }

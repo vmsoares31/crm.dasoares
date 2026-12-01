@@ -35,6 +35,10 @@ describe("assinarXml", () => {
     expect(await validarXsd(assinado, "DPS")).toEqual({ valido: true });
   });
 
+  it("mantém a declaração XML no documento assinado", () => {
+    expect(assinarXml(montarDps(dadosEscritorio()).xml, "infDPS", cert()).startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+  });
+
   it("alterar um byte do conteúdo invalida a assinatura", () => {
     const c = cert();
     const assinado = assinarXml(montarDps(dadosEscritorio()).xml, "infDPS", c);

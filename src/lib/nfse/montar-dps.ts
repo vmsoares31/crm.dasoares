@@ -1,6 +1,6 @@
 // Montagem do XML da DPS (leiaute 1.01). Módulo puro: não assina nem envia.
 import { codigoAmbiente, type DadosDps, type EnderecoNacional } from "./tipos";
-import { dataHoraBrasilia, decimal2, el } from "./xml";
+import { DECLARACAO_XML, dataHoraBrasilia, decimal2, el } from "./xml";
 
 export const NAMESPACE_NFSE = "http://www.sped.fazenda.gov.br/nfse";
 export const VERSAO_LEIAUTE = "1.01";
@@ -123,5 +123,5 @@ export function montarDps(d: DadosDps): { id: string; xml: string } {
     ibscbs +
     "</infDPS>";
 
-  return { id, xml: `<DPS xmlns="${NAMESPACE_NFSE}" versao="${VERSAO_LEIAUTE}">${infDPS}</DPS>` };
+  return { id, xml: `${DECLARACAO_XML}<DPS xmlns="${NAMESPACE_NFSE}" versao="${VERSAO_LEIAUTE}">${infDPS}</DPS>` };
 }

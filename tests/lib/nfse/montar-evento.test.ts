@@ -35,6 +35,10 @@ describe("montarPedidoCancelamento", () => {
     expect(await validarXsd(assinado, "pedRegEvento")).toEqual({ valido: true });
   });
 
+  it("começa com a declaração XML UTF-8 (E1229)", () => {
+    expect(montarPedidoCancelamento(base()).xml.startsWith('<?xml version="1.0" encoding="UTF-8"?><pedRegEvento ')).toBe(true);
+  });
+
   it("motivo com menos de 15 caracteres → erro local", () => {
     expect(() => montarPedidoCancelamento({ ...base(), motivo: "curto" })).toThrow(/15/);
   });

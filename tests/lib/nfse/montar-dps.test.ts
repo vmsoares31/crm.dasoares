@@ -29,6 +29,10 @@ describe("montarDps", () => {
     expect(await validarXsd(xml, "DPS")).toEqual({ valido: true });
   });
 
+  it("começa com a declaração XML UTF-8 (E1229)", () => {
+    expect(montarDps(dadosEscritorio()).xml.startsWith('<?xml version="1.0" encoding="UTF-8"?><DPS ')).toBe(true);
+  });
+
   it("valor em centavos sai com ponto e 2 casas", () => {
     expect(montarDps(dadosEscritorio()).xml).toContain("<vServ>200.58</vServ>");
   });

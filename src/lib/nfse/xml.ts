@@ -1,5 +1,8 @@
 // Utilitários de XML e formatação (módulo puro).
 
+/** A SEFIN exige a declaração explícita de UTF-8 (E1229). */
+export const DECLARACAO_XML = '<?xml version="1.0" encoding="UTF-8"?>';
+
 export function esc(s: string): string {
   return s
     .replace(/&/g, "&amp;")
