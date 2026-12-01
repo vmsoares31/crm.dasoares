@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Layers, TrendingUp, Wallet } from "lucide-react";
+import { Layers, Receipt, TrendingUp, Wallet } from "lucide-react";
 
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { buttonVariants } from "@/components/ui/button";
@@ -46,6 +46,9 @@ export default async function EscritorioPage() {
             </Link>
             <Link href="/escritorio/servicos-extras" className={buttonVariants({ variant: "outline" })}>
               <Layers aria-hidden /> Serviços extras
+            </Link>
+            <Link href="/escritorio/nota-fiscal" className={buttonVariants({ variant: "outline" })}>
+              <Receipt aria-hidden /> Nota fiscal
             </Link>
             {podeReajustar && (
               <Link href="/escritorio/reajuste" className={buttonVariants({ variant: "outline" })}>
