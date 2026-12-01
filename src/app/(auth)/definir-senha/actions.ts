@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { tokenDoLink } from "@/domain/link-senha";
 import { createServerClient } from "@/lib/supabase/server";
 
 export type EstadoSenha = { erro?: string };
@@ -16,7 +17,15 @@ export async function definirSenha(_: EstadoSenha, dados: FormData): Promise<Est
 
   const supabase = await createServerClient();
 
-  // Fluxo implícito: tokens vindos do hash da URL, gravados em cookie pelo servidor.
+  // Link novo: o token do e-mail só é gasto aqui, no clique em "Salvar senha".
+  const link = tokenDoLink(new URLSearchParams({ token_hash: String(dados.get("token_hash") ?? ""), type: String(dados.get("type") ?? "") }));
+  if (link) {
+    const { error } = await supabase.auth.verifyOtp({ type: link.tipo, token_hash: link.tokenHash });
+    // Token já gasto num envio anterior que falhou depois: segue se a sessão daquele envio ainda existir.
+    if (error && !(await supabase.auth.getUser()).data.user) return { erro: LINK_INVALIDO };
+  }
+
+  // Fluxo implícito (links antigos): tokens vindos do hash da URL, gravados em cookie pelo servidor.
   const accessToken = String(dados.get("access_token") ?? "");
   const refreshToken = String(dados.get("refresh_token") ?? "");
   if (accessToken && refreshToken) {
