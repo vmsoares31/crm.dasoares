@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { montarLinkSenha } from "@/domain/link-senha";
 import { alteracaoDeixaSemAdministrador, type Papel } from "@/domain/permissoes";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { SemPermissaoError, exigirPermissao } from "@/lib/auth";
@@ -107,4 +108,40 @@ export async function mudarPapel(usuarioId: string, papel: Papel): Promise<Resul
 
 export async function definirAtivo(usuarioId: string, ativo: boolean): Promise<Resultado> {
   return alterarPerfil(usuarioId, { ativo }, ativo ? "usuario.ativar" : "usuario.desativar");
+}
+
+export type ResultadoLink = { link?: string; email?: string; erro?: string };
+
+/**
+ * Gera um link de definição de senha para o usuário, sem enviar e-mail (o admin manda pelo WhatsApp).
+ * O token só é gasto quando a pessoa clica em "Salvar senha" em /definir-senha. Validade: a do Supabase (1 h por padrão).
+ */
+export async function gerarLinkSenha(usuarioId: string): Promise<ResultadoLink> {
+  try {
+    await exigirPermissao("usuarios.gerenciar");
+  } catch (e) {
+    return { erro: erroPermissao(e) };
+  }
+
+  let admin;
+  try {
+    admin = createServiceClient();
+  } catch {
+    return {
+      erro: "Chave de serviço do Supabase não configurada (SUPABASE_SERVICE_ROLE_KEY). Contate o responsável técnico.",
+    };
+  }
+
+  const { data: usuario, error: erroUsuario } = await admin.auth.admin.getUserById(usuarioId);
+  const email = usuario.user?.email;
+  if (erroUsuario || !email) return { erro: "Usuário não encontrado no Auth." };
+
+  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
+  const tokenHash = data.properties?.hashed_token;
+  if (error || !tokenHash) {
+    return { erro: `Não foi possível gerar o link: ${error?.message ?? "token não retornado"}` };
+  }
+
+  await registrarAuditoria("usuario.gerar_link_senha", "perfis", usuarioId, { email });
+  return { link: montarLinkSenha(urlDefinirSenha(), tokenHash, "recovery"), email };
 }

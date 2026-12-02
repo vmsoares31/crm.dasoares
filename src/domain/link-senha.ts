@@ -11,3 +11,9 @@ export function tokenDoLink(params: URLSearchParams): TokenLink | null {
   if (!tokenHash || (tipo !== "recovery" && tipo !== "invite")) return null;
   return { tokenHash, tipo };
 }
+
+/** Link de senha gerado pelo administrador (tela Usuários), no mesmo formato do link dos e-mails. */
+export function montarLinkSenha(urlDefinirSenha: string, tokenHash: string, tipo: TokenLink["tipo"]): string {
+  const busca = new URLSearchParams({ token_hash: tokenHash, type: tipo });
+  return `${urlDefinirSenha}?${busca.toString()}`;
+}
