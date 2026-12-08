@@ -3,15 +3,20 @@ import type { Ambiente } from "./tipos";
 
 /**
  * Leiaute da DPS aceito em cada ambiente. "rtc" = leiaute da reforma (XSD 20261124: finNFSe, indDest, cNBS antes de
- * xDescServ); "v101" = leiaute 1.01 de 09/02/2026 (sem esses campos). A homologação já usa "rtc"; a produção usa
- * "v101" até 06/12/2026 e "rtc" a partir de 07/12/2026 (cronograma da Receita).
+ * xDescServ); "v101" = leiaute 1.01 de 09/02/2026 (sem esses campos). A homologação já usa "rtc".
+ *
+ * Produção: o leiaute novo (NT 009, versão 1.02) entrou em 08/12/2026 em ENDPOINTS NOVOS; os endpoints 1.01 seguem
+ * aceitos na transição (adequação recomendada até 01/01/2027). Enviar os campos novos ao endpoint 1.01 dá E1235
+ * (rejeitada em 08/12/2026). Por isso a produção fica no "v101" até o CRM implementar a versão 1.02 + endpoint novo;
+ * então preencher a data abaixo.
  */
 export type Leiaute = "rtc" | "v101";
-export const PRODUCAO_LEIAUTE_RTC_DESDE = "2026-12-07";
+export const PRODUCAO_LEIAUTE_RTC_DESDE: string | null = null;
 
 /** Leiaute vigente no ambiente na data de emissão (dia no horário de Brasília). */
 export function leiautePara(ambiente: Ambiente, data: Date): Leiaute {
   if (ambiente === "homologacao") return "rtc";
+  if (PRODUCAO_LEIAUTE_RTC_DESDE === null) return "v101";
   const dia = new Date(data.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);
   return dia >= PRODUCAO_LEIAUTE_RTC_DESDE ? "rtc" : "v101";
 }
